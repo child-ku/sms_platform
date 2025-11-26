@@ -49,6 +49,11 @@ const router = createRouter({
           path: 'role-user-management',
           name: 'role-user-management',
           component: () => import('../views/RoleUserManagementView.vue')
+        },
+        {
+          path: 'user-management',
+          name: 'user-management',
+          component: () => import('../views/UserManagementView.vue')
         }
       ]
     },

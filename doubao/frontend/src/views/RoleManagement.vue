@@ -122,15 +122,16 @@ const menus = ref([
     ]
   },
   {
-    id: 5,
-    name: '系统管理',
-    path: '/system',
-    icon: 'Setting',
-    children: [
-      { id: 6, name: '角色管理', path: '/dashboard/role-management', icon: 'User' },
-      { id: 7, name: '菜单管理', path: '/dashboard/menu-management', icon: 'Menu' }
-    ]
-  },
+      id: 5,
+      name: '系统管理',
+      path: '/system',
+      icon: 'Setting',
+      children: [
+        { id: 6, name: '角色管理', path: '/dashboard/role-management', icon: 'User' },
+        { id: 7, name: '菜单管理', path: '/dashboard/menu-management', icon: 'Menu' },
+        { id: 9, name: '用户管理', path: '/dashboard/user-management', icon: 'User' }
+      ]
+    },
   {
     id: 8,
     name: '操作日志',
