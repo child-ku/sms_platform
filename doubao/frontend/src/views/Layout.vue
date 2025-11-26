@@ -25,6 +25,20 @@
           <el-icon><Clock /></el-icon>
           <span>操作日志</span>
         </el-menu-item>
+        <el-sub-menu index="system">
+          <template #title>
+            <el-icon><Setting /></el-icon>
+            <span>系统管理</span>
+          </template>
+          <el-menu-item index="/dashboard/role-management">
+            <el-icon><User /></el-icon>
+            <span>角色管理</span>
+          </el-menu-item>
+          <el-menu-item index="/dashboard/menu-management">
+            <el-icon><Menu /></el-icon>
+            <span>菜单管理</span>
+          </el-menu-item>
+        </el-sub-menu>
       </el-menu>
     </el-aside>
     <el-container>
@@ -44,7 +58,7 @@
 <script setup lang="ts">
 import { useRouter } from 'vue-router'
 import { ElContainer, ElAside, ElMenu, ElSubMenu, ElMenuItem, ElHeader, ElMain, ElButton, ElMessage } from 'element-plus'
-import { House, Message, Clock } from '@element-plus/icons-vue'
+import { House, Message, Clock, Setting, User, Menu } from '@element-plus/icons-vue'
 
 const router = useRouter()
 
