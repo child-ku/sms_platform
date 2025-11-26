@@ -38,6 +38,29 @@
               <el-icon><Clock /></el-icon>
               <span>操作日志查看</span>
             </el-menu-item>
+            
+            <el-sub-menu index="system-management">
+              <template #title>
+                <el-icon><Setting /></el-icon>
+                <span>系统管理</span>
+              </template>
+              <el-menu-item index="/dashboard/role-management">
+                <el-icon><UserFilled /></el-icon>
+                <span>角色管理</span>
+              </el-menu-item>
+              <el-menu-item index="/dashboard/menu-management">
+                <el-icon><Menu /></el-icon>
+                <span>菜单管理</span>
+              </el-menu-item>
+              <el-menu-item index="/dashboard/role-menu-management">
+                <el-icon><Connection /></el-icon>
+                <span>角色菜单关系</span>
+              </el-menu-item>
+              <el-menu-item index="/dashboard/role-user-management">
+                <el-icon><User /></el-icon>
+                <span>角色用户关系</span>
+              </el-menu-item>
+            </el-sub-menu>
           </el-menu>
         </el-aside>
         
