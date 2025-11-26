@@ -29,6 +29,26 @@ const router = createRouter({
           path: 'operation-logs',
           name: 'operation-logs',
           component: () => import('../views/OperationLogView.vue')
+        },
+        {
+          path: 'role-management',
+          name: 'role-management',
+          component: () => import('../views/RoleManagementView.vue')
+        },
+        {
+          path: 'menu-management',
+          name: 'menu-management',
+          component: () => import('../views/MenuManagementView.vue')
+        },
+        {
+          path: 'role-menu-management',
+          name: 'role-menu-management',
+          component: () => import('../views/RoleMenuManagementView.vue')
+        },
+        {
+          path: 'role-user-management',
+          name: 'role-user-management',
+          component: () => import('../views/RoleUserManagementView.vue')
         }
       ]
     },
