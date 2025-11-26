@@ -7,6 +7,7 @@ import SmsTemplate from '../views/SmsTemplate.vue'
 import OperationLog from '../views/OperationLog.vue'
 import RoleManagement from '../views/RoleManagement.vue'
 import MenuManagement from '../views/MenuManagement.vue'
+import UserManagement from '../views/UserManagement.vue'
 
 const routes = [
   { path: '/', component: Login },
@@ -19,7 +20,8 @@ const routes = [
       { path: 'sms-template', component: SmsTemplate },
       { path: 'operation-log', component: OperationLog },
       { path: 'role-management', component: RoleManagement },
-      { path: 'menu-management', component: MenuManagement }
+      { path: 'menu-management', component: MenuManagement },
+      { path: 'user-management', component: UserManagement }
     ]
   }
 ]
