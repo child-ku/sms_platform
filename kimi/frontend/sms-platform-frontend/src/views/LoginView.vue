@@ -32,6 +32,19 @@
           />
         </el-form-item>
         
+        <el-form-item label="验证码" prop="captcha">
+          <div class="captcha-input-container">
+            <el-input
+              v-model="loginForm.captcha"
+              placeholder="请输入验证码"
+              prefix-icon="Key"
+              class="captcha-input"
+              @keyup.enter="handleLogin"
+            />
+            <Captcha ref="captchaRef" @captcha-generated="handleCaptchaGenerated" />
+          </div>
+        </el-form-item>
+        
         <el-form-item>
           <el-button
             type="primary"
@@ -52,14 +65,21 @@ import { ref, reactive } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import type { FormInstance, FormRules } from 'element-plus'
+import Captcha from '@/components/Captcha.vue'
+import { useUserStore } from '@/stores/user'
+import type { LoginRequest } from '@/api/user'
 
 const router = useRouter()
+const userStore = useUserStore()
 const loginFormRef = ref<FormInstance>()
+const captchaRef = ref<InstanceType<typeof Captcha>>()
 const loading = ref(false)
 
 const loginForm = reactive({
   username: '',
-  password: ''
+  password: '',
+  captcha: '',
+  captchaId: ''
 })
 
 const loginRules: FormRules = {
@@ -69,30 +89,60 @@ const loginRules: FormRules = {
   password: [
     { required: true, message: '请输入密码', trigger: 'blur' },
     { min: 6, message: '密码长度至少6位', trigger: 'blur' }
+  ],
+  captcha: [
+    { required: true, message: '请输入验证码', trigger: 'blur' },
+    { len: 4, message: '验证码长度为4位', trigger: 'blur' }
   ]
+}
+
+// 处理验证码生成
+const handleCaptchaGenerated = (captcha: string) => {
+  loginForm.captchaId = captcha
 }
 
 const handleLogin = async () => {
   if (!loginFormRef.value) return
   
-  await loginFormRef.value.validate((valid) => {
+  await loginFormRef.value.validate(async (valid) => {
     if (valid) {
       loading.value = true
       
-      // 模拟登录请求
-      setTimeout(() => {
-        loading.value = false
+      try {
+        // 验证验证码
+        if (!captchaRef.value?.validateCaptcha(loginForm.captcha)) {
+          ElMessage.error('验证码错误！')
+          captchaRef.value?.generateCaptcha()
+          loginForm.captcha = ''
+          loading.value = false
+          return
+        }
+
+        // 执行登录
+        const loginRequest: LoginRequest = {
+          username: loginForm.username,
+          password: loginForm.password,
+          captcha: loginForm.captcha,
+          captchaId: loginForm.captchaId
+        }
+
+        const result = await userStore.login(loginRequest)
         
-        // 模拟登录成功
-        if (loginForm.username === 'admin' && loginForm.password === '123456') {
-          localStorage.setItem('token', 'mock-token')
-          localStorage.setItem('username', loginForm.username)
-          ElMessage.success('登录成功！')
+        if (result.success) {
           router.push('/dashboard/sms-platforms')
         } else {
-          ElMessage.error('用户名或密码错误！')
+          // 登录失败，刷新验证码
+          captchaRef.value?.generateCaptcha()
+          loginForm.captcha = ''
         }
-      }, 1000)
+      } catch (error) {
+        console.error('Login error:', error)
+        ElMessage.error('登录失败，请重试！')
+        captchaRef.value?.generateCaptcha()
+        loginForm.captcha = ''
+      } finally {
+        loading.value = false
+      }
     }
   })
 }
@@ -126,5 +176,15 @@ const handleLogin = async () => {
 
 .login-button {
   width: 100%;
+}
+
+.captcha-input-container {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.captcha-input {
+  flex: 1;
 }
 </style>

@@ -124,22 +124,14 @@
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import type { FormInstance, FormRules } from 'element-plus'
-
-interface Platform {
-  id: number
-  name: string
-  apiUrl: string
-  apiKey: string
-  status: 'active' | 'inactive'
-  createdAt: string
-}
+import { smsPlatformService, type SmsPlatform, type SmsPlatformForm, type SmsPlatformQuery } from '@/api/sms-platform'
 
 const searchForm = reactive({
   name: '',
   status: ''
 })
 
-const platformList = ref<Platform[]>([])
+const platformList = ref<SmsPlatform[]>([])
 
 const pagination = reactive({
   current: 1,
@@ -152,12 +144,11 @@ const dialogTitle = ref('新增平台')
 const submitLoading = ref(false)
 const platformFormRef = ref<FormInstance>()
 
-const platformForm = reactive({
-  id: 0,
+const platformForm = reactive<SmsPlatformForm>({
   name: '',
   apiUrl: '',
   apiKey: '',
-  status: 'active' as 'active' | 'inactive'
+  status: 'active'
 })
 
 const platformRules: FormRules = {
@@ -167,48 +158,32 @@ const platformRules: FormRules = {
   status: [{ required: true, message: '请选择状态', trigger: 'change' }]
 }
 
-// 模拟数据
-const mockData: Platform[] = [
-  {
-    id: 1,
-    name: '阿里云短信',
-    apiUrl: 'https://dysmsapi.aliyuncs.com',
-    apiKey: 'LTAI5tB8xZ9Z1Z1Z1Z1Z1Z1Z',
-    status: 'active',
-    createdAt: '2024-01-15 10:30:00'
-  },
-  {
-    id: 2,
-    name: '腾讯云短信',
-    apiUrl: 'https://sms.tencentcloudapi.com',
-    apiKey: 'AKIDZ1Z1Z1Z1Z1Z1Z1Z1Z1Z1Z1Z1Z1',
-    status: 'active',
-    createdAt: '2024-01-16 14:20:00'
-  }
-]
+
 
 onMounted(() => {
   loadData()
 })
 
-const loadData = () => {
-  // 模拟API调用
-  setTimeout(() => {
-    let filteredData = [...mockData]
-    
-    if (searchForm.name) {
-      filteredData = filteredData.filter(item => 
-        item.name.toLowerCase().includes(searchForm.name.toLowerCase())
-      )
+const loadData = async () => {
+  try {
+    const query: SmsPlatformQuery = {
+      current: pagination.current,
+      size: pagination.pageSize,
+      name: searchForm.name || undefined,
+      status: searchForm.status as 'active' | 'inactive' | undefined
     }
     
-    if (searchForm.status) {
-      filteredData = filteredData.filter(item => item.status === searchForm.status)
+    const response = await smsPlatformService.getPlatforms(query)
+    if (response.code === 200) {
+      platformList.value = response.data.records
+      pagination.total = response.data.total
+    } else {
+      ElMessage.error(response.message || '获取数据失败')
     }
-    
-    platformList.value = filteredData
-    pagination.total = filteredData.length
-  }, 500)
+  } catch (error) {
+    ElMessage.error('获取数据失败')
+    console.error('Failed to load platforms:', error)
+  }
 }
 
 const handleSearch = () => {
@@ -224,7 +199,6 @@ const handleReset = () => {
 
 const handleAdd = () => {
   dialogTitle.value = '新增平台'
-  platformForm.id = 0
   platformForm.name = ''
   platformForm.apiUrl = ''
   platformForm.apiKey = ''
@@ -232,7 +206,7 @@ const handleAdd = () => {
   dialogVisible.value = true
 }
 
-const handleEdit = (row: Platform) => {
+const handleEdit = (row: SmsPlatform) => {
   dialogTitle.value = '编辑平台'
   platformForm.id = row.id
   platformForm.name = row.name
@@ -242,79 +216,99 @@ const handleEdit = (row: Platform) => {
   dialogVisible.value = true
 }
 
-const handleToggleStatus = (row: Platform) => {
+const handleToggleStatus = async (row: SmsPlatform) => {
   const action = row.status === 'active' ? '禁用' : '启用'
-  ElMessageBox.confirm(
-    `确定要${action}平台"${row.name}"吗？`,
-    '提示',
-    {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
-      type: 'warning'
+  try {
+    await ElMessageBox.confirm(
+      `确定要${action}平台"${row.name}"吗？`,
+      '提示',
+      {
+        confirmButtonText: '确定',
+        cancelButtonText: '取消',
+        type: 'warning'
+      }
+    )
+    
+    const newStatus = row.status === 'active' ? 'inactive' : 'active'
+    const response = await smsPlatformService.updatePlatformStatus(row.id, newStatus)
+    
+    if (response.code === 200) {
+      row.status = newStatus
+      ElMessage.success(`${action}成功`)
+    } else {
+      ElMessage.error(response.message || `${action}失败`)
     }
-  ).then(() => {
-    row.status = row.status === 'active' ? 'inactive' : 'active'
-    ElMessage.success(`${action}成功`)
-  })
+  } catch (error) {
+    // 用户取消操作
+    if (error !== 'cancel') {
+      ElMessage.error('操作失败')
+      console.error('Failed to toggle status:', error)
+    }
+  }
 }
 
-const handleDelete = (row: Platform) => {
-  ElMessageBox.confirm(
-    `确定要删除平台"${row.name}"吗？`,
-    '警告',
-    {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
-      type: 'warning'
+const handleDelete = async (row: SmsPlatform) => {
+  try {
+    await ElMessageBox.confirm(
+      `确定要删除平台"${row.name}"吗？`,
+      '警告',
+      {
+        confirmButtonText: '确定',
+        cancelButtonText: '取消',
+        type: 'warning'
+      }
+    )
+    
+    const response = await smsPlatformService.deletePlatform(row.id)
+    
+    if (response.code === 200) {
+      const index = platformList.value.findIndex(item => item.id === row.id)
+      if (index > -1) {
+        platformList.value.splice(index, 1)
+        ElMessage.success('删除成功')
+      }
+    } else {
+      ElMessage.error(response.message || '删除失败')
     }
-  ).then(() => {
-    const index = platformList.value.findIndex(item => item.id === row.id)
-    if (index > -1) {
-      platformList.value.splice(index, 1)
-      ElMessage.success('删除成功')
+  } catch (error) {
+    // 用户取消操作
+    if (error !== 'cancel') {
+      ElMessage.error('删除失败')
+      console.error('Failed to delete platform:', error)
     }
-  })
+  }
 }
 
 const handleSubmit = async () => {
   if (!platformFormRef.value) return
   
-  await platformFormRef.value.validate((valid) => {
+  await platformFormRef.value.validate(async (valid) => {
     if (valid) {
       submitLoading.value = true
       
-      setTimeout(() => {
-        submitLoading.value = false
-        
-        if (platformForm.id === 0) {
-          // 新增
-          const newPlatform: Platform = {
-            id: Date.now(),
-            name: platformForm.name,
-            apiUrl: platformForm.apiUrl,
-            apiKey: platformForm.apiKey,
-            status: platformForm.status,
-            createdAt: new Date().toLocaleString()
-          }
-          platformList.value.unshift(newPlatform)
-          ElMessage.success('新增成功')
-        } else {
+      try {
+        let response
+        if (platformForm.id) {
           // 编辑
-          const index = platformList.value.findIndex(item => item.id === platformForm.id)
-          if (index > -1) {
-            platformList.value[index] = {
-              ...platformList.value[index],
-              name: platformForm.name,
-              apiUrl: platformForm.apiUrl,
-              apiKey: platformForm.apiKey,
-              status: platformForm.status
-            }
-            ElMessage.success('编辑成功')
-          }
+          response = await smsPlatformService.updatePlatform(platformForm.id, platformForm)
+        } else {
+          // 新增
+          response = await smsPlatformService.createPlatform(platformForm)
         }
         
-        dialogVisible.value = false
-      }, 500)
+        if (response.code === 200) {
+          ElMessage.success(platformForm.id ? '编辑成功' : '新增成功')
+          dialogVisible.value = false
+          loadData() // 重新加载数据
+        } else {
+          ElMessage.error(response.message || '操作失败')
+        }
+      } catch (error) {
+        ElMessage.error('操作失败')
+        console.error('Failed to submit form:', error)
+      } finally {
+        submitLoading.value = false
+      }
     }
   })
 }
