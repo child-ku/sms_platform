@@ -16,7 +16,7 @@ export default defineConfig({
     },
   },
   server: {
-    port: 3002,
+    port: 3100,
     host: true
   }
 })

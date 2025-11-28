@@ -34,6 +34,11 @@
               <span>短信模板维护</span>
             </el-menu-item>
             
+            <el-menu-item index="/dashboard/sms-statistics">
+              <el-icon><TrendCharts /></el-icon>
+              <span>短信发送统计</span>
+            </el-menu-item>
+            
             <el-menu-item index="/dashboard/operation-logs">
               <el-icon><Clock /></el-icon>
               <span>操作日志查看</span>
@@ -81,7 +86,7 @@
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { Avatar } from '@element-plus/icons-vue'
+import { Avatar, TrendCharts } from '@element-plus/icons-vue'
 
 const router = useRouter()
 const username = ref('')
