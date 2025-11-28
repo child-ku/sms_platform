@@ -54,6 +54,11 @@ const router = createRouter({
           path: 'user-management',
           name: 'user-management',
           component: () => import('../views/UserManagementView.vue')
+        },
+        {
+          path: 'sms-statistics',
+          name: 'sms-statistics',
+          component: () => import('../views/SmsStatisticsView.vue')
         }
       ]
     },

@@ -110,6 +110,8 @@ const handleLogin = async () => {
       
       try {
         // 验证验证码
+        console.log('captchaRef.value:', captchaRef.value)
+        
         if (!captchaRef.value?.validateCaptcha(loginForm.captcha)) {
           ElMessage.error('验证码错误！')
           captchaRef.value?.generateCaptcha()

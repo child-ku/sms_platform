@@ -21,6 +21,7 @@
           <el-menu-item index="/dashboard/sms-platform">短信平台维护</el-menu-item>
           <el-menu-item index="/dashboard/sms-template">短信模板维护</el-menu-item>
           <el-menu-item index="/dashboard/sms-application">短信应用管理</el-menu-item>
+          <el-menu-item index="/dashboard/sms-stats">短信应用统计</el-menu-item>
         </el-sub-menu>
         <el-menu-item index="/dashboard/operation-log">
           <el-icon><Clock /></el-icon>
