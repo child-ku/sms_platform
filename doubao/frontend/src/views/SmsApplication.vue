@@ -81,7 +81,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive } from 'vue'
+import { ref, reactive, watch } from 'vue'
 import { ElCard, ElForm, ElFormItem, ElInput, ElSelect, ElOption, ElButton, ElTable, ElTableColumn, ElTag, ElPagination, ElMessage, ElDialog, FormInstance } from 'element-plus'
 
 // 模拟数据
@@ -152,7 +152,6 @@ const handleAdd = () => {
   applicationForm.name = ''
   applicationForm.appKey = ''
   applicationForm.status = '1'
-  applicationFormRef.value?.clearValidate()
   dialogVisible.value = true
   console.log('dialogVisible set to', dialogVisible.value)
 }
@@ -165,7 +164,6 @@ const handleEdit = (row: any) => {
   applicationForm.name = row.name
   applicationForm.appKey = row.appKey
   applicationForm.status = row.status.toString()
-  applicationFormRef.value?.clearValidate()
   dialogVisible.value = true
 }
 
@@ -206,6 +204,13 @@ const handleSave = () => {
 const handleDelete = (row: any) => {
   ElMessage.info('删除应用功能待实现')
 }
+
+// 监听对话框可见性变化，清除表单验证
+watch(dialogVisible, (newValue) => {
+  if (newValue) {
+    applicationFormRef.value?.clearValidate()
+  }
+})
 
 const handleSearch = () => {
   ElMessage.info('搜索功能待实现')
