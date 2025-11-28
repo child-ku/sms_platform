@@ -108,6 +108,17 @@ const menus = ref([
     updateTime: '2023-01-01 10:50:00'
   },
   {
+    id: 9,
+    name: '短信应用管理',
+    path: '/dashboard/sms-application',
+    icon: 'Apps',
+    parentId: 2,
+    parentName: '短信管理',
+    sort: 3,
+    createTime: '2023-01-01 11:00:00',
+    updateTime: '2023-01-01 11:00:00'
+  },
+  {
     id: 5,
     name: '系统管理',
     path: '/system',

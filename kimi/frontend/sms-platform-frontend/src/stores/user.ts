@@ -1,11 +1,14 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import type { User, UserForm, UserSearchParams, PaginatedResponse } from '@/types/system'
-import userService from '@/api/user'
+import userService, { type LoginRequest, type LoginResponse } from '@/api/user'
 import { ElMessage } from 'element-plus'
 
 export const useUserStore = defineStore('user', () => {
   // 状态
+  const currentUser = ref<User | null>(null)
+  const token = ref<string | null>(null)
+  const isAuthenticated = computed(() => !!token.value)
   const users = ref<User[]>([])
   const loading = ref(false)
   const currentPage = ref(1)
@@ -20,6 +23,58 @@ export const useUserStore = defineStore('user', () => {
 
   // 计算属性
   const totalPages = computed(() => Math.ceil(total.value / pageSize.value))
+
+  // 用户登录
+  const login = async (loginData: LoginRequest) => {
+    loading.value = true
+    try {
+      const response = await userService.login(loginData)
+      if (response.success) {
+        const loginData = response.data
+        token.value = loginData.token
+        currentUser.value = loginData.user
+        localStorage.setItem('token', loginData.token)
+        localStorage.setItem('user', JSON.stringify(loginData.user))
+        ElMessage.success('登录成功！')
+        return { success: true }
+      } else {
+        ElMessage.error(response.message || '登录失败')
+        return { success: false, message: response.message }
+      }
+    } catch (error) {
+      ElMessage.error('登录失败')
+      console.error('Login failed:', error)
+      return { success: false, message: '登录失败' }
+    } finally {
+      loading.value = false
+    }
+  }
+
+  // 用户登出
+  const logout = async () => {
+    try {
+      await userService.logout()
+    } catch (error) {
+      console.error('Logout error:', error)
+    } finally {
+      token.value = null
+      currentUser.value = null
+      localStorage.removeItem('token')
+      localStorage.removeItem('user')
+      ElMessage.success('已登出')
+    }
+  }
+
+  // 初始化用户状态
+  const initializeAuth = () => {
+    const storedToken = localStorage.getItem('token')
+    const storedUser = localStorage.getItem('user')
+    
+    if (storedToken && storedUser) {
+      token.value = storedToken
+      currentUser.value = JSON.parse(storedUser)
+    }
+  }
 
   // 获取用户列表
   const fetchUsers = async (params?: UserSearchParams & { current?: number; pageSize?: number }) => {
@@ -266,6 +321,9 @@ const updateUserStatus = async (id: number, status: number) => {
 
   return {
     // 状态
+    currentUser,
+    token,
+    isAuthenticated,
     users,
     loading,
     currentPage,
@@ -277,6 +335,9 @@ const updateUserStatus = async (id: number, status: number) => {
     totalPages,
     
     // 方法
+    login,
+    logout,
+    initializeAuth,
     fetchUsers,
     createUser,
     updateUser,

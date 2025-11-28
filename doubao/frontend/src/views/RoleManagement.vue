@@ -118,7 +118,8 @@ const menus = ref([
     icon: 'Message',
     children: [
       { id: 3, name: '短信平台维护', path: '/dashboard/sms-platform', icon: 'Setting' },
-      { id: 4, name: '短信模板维护', path: '/dashboard/sms-template', icon: 'Document' }
+      { id: 4, name: '短信模板维护', path: '/dashboard/sms-template', icon: 'Document' },
+      { id: 9, name: '短信应用管理', path: '/dashboard/sms-application', icon: 'Apps' }
     ]
   },
   {

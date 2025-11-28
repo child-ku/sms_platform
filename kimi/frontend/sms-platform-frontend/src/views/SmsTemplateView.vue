@@ -163,16 +163,7 @@
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import type { FormInstance, FormRules } from 'element-plus'
-
-interface Template {
-  id: number
-  name: string
-  type: 'verification' | 'notification' | 'marketing'
-  content: string
-  platform: string
-  status: 'active' | 'inactive'
-  createdAt: string
-}
+import { smsTemplateService, type SmsTemplate, type SmsTemplateForm, type SmsTemplateQuery } from '@/api/sms-template'
 
 const searchForm = reactive({
   name: '',
@@ -180,7 +171,7 @@ const searchForm = reactive({
   status: ''
 })
 
-const templateList = ref<Template[]>([])
+const templateList = ref<SmsTemplate[]>([])
 
 const pagination = reactive({
   current: 1,
@@ -193,13 +184,12 @@ const dialogTitle = ref('新增模板')
 const submitLoading = ref(false)
 const templateFormRef = ref<FormInstance>()
 
-const templateForm = reactive({
-  id: 0,
+const templateForm = reactive<SmsTemplateForm>({
   name: '',
-  type: 'verification' as 'verification' | 'notification' | 'marketing',
+  type: 'verification',
   content: '',
   platform: '',
-  status: 'active' as 'active' | 'inactive'
+  status: 'active'
 })
 
 const templateRules: FormRules = {
@@ -210,36 +200,7 @@ const templateRules: FormRules = {
   status: [{ required: true, message: '请选择状态', trigger: 'change' }]
 }
 
-// 模拟数据
-const mockData: Template[] = [
-  {
-    id: 1,
-    name: '注册验证码',
-    type: 'verification',
-    content: '您的注册验证码是：{code}，5分钟内有效，请勿泄露。',
-    platform: '阿里云短信',
-    status: 'active',
-    createdAt: '2024-01-15 10:30:00'
-  },
-  {
-    id: 2,
-    name: '订单通知',
-    type: 'notification',
-    content: '您好，您的订单{orderNo}已发货，快递单号：{trackingNo}，请注意查收。',
-    platform: '腾讯云短信',
-    status: 'active',
-    createdAt: '2024-01-16 14:20:00'
-  },
-  {
-    id: 3,
-    name: '活动推广',
-    type: 'marketing',
-    content: '限时优惠！{productName}现在仅需{price}元，数量有限，先到先得！',
-    platform: '阿里云短信',
-    status: 'inactive',
-    createdAt: '2024-01-17 09:15:00'
-  }
-]
+
 
 const getTypeLabel = (type: string) => {
   const typeMap = {
@@ -268,28 +229,27 @@ onMounted(() => {
   loadData()
 })
 
-const loadData = () => {
-  // 模拟API调用
-  setTimeout(() => {
-    let filteredData = [...mockData]
-    
-    if (searchForm.name) {
-      filteredData = filteredData.filter(item => 
-        item.name.toLowerCase().includes(searchForm.name.toLowerCase())
-      )
+const loadData = async () => {
+  try {
+    const query: SmsTemplateQuery = {
+      current: pagination.current,
+      size: pagination.pageSize,
+      name: searchForm.name || undefined,
+      type: searchForm.type as 'verification' | 'notification' | 'marketing' | undefined,
+      status: searchForm.status as 'active' | 'inactive' | undefined
     }
     
-    if (searchForm.type) {
-      filteredData = filteredData.filter(item => item.type === searchForm.type)
+    const response = await smsTemplateService.getTemplates(query)
+    if (response.code === 200) {
+      templateList.value = response.data.records
+      pagination.total = response.data.total
+    } else {
+      ElMessage.error(response.message || '获取数据失败')
     }
-    
-    if (searchForm.status) {
-      filteredData = filteredData.filter(item => item.status === searchForm.status)
-    }
-    
-    templateList.value = filteredData
-    pagination.total = filteredData.length
-  }, 500)
+  } catch (error) {
+    ElMessage.error('获取数据失败')
+    console.error('Failed to load templates:', error)
+  }
 }
 
 const handleSearch = () => {
@@ -306,7 +266,6 @@ const handleReset = () => {
 
 const handleAdd = () => {
   dialogTitle.value = '新增模板'
-  templateForm.id = 0
   templateForm.name = ''
   templateForm.type = 'verification'
   templateForm.content = ''
@@ -315,7 +274,7 @@ const handleAdd = () => {
   dialogVisible.value = true
 }
 
-const handleEdit = (row: Template) => {
+const handleEdit = (row: SmsTemplate) => {
   dialogTitle.value = '编辑模板'
   templateForm.id = row.id
   templateForm.name = row.name
@@ -326,81 +285,99 @@ const handleEdit = (row: Template) => {
   dialogVisible.value = true
 }
 
-const handleToggleStatus = (row: Template) => {
+const handleToggleStatus = async (row: SmsTemplate) => {
   const action = row.status === 'active' ? '禁用' : '启用'
-  ElMessageBox.confirm(
-    `确定要${action}模板"${row.name}"吗？`,
-    '提示',
-    {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
-      type: 'warning'
+  try {
+    await ElMessageBox.confirm(
+      `确定要${action}模板"${row.name}"吗？`,
+      '提示',
+      {
+        confirmButtonText: '确定',
+        cancelButtonText: '取消',
+        type: 'warning'
+      }
+    )
+    
+    const newStatus = row.status === 'active' ? 'inactive' : 'active'
+    const response = await smsTemplateService.updateTemplateStatus(row.id, newStatus)
+    
+    if (response.code === 200) {
+      row.status = newStatus
+      ElMessage.success(`${action}成功`)
+    } else {
+      ElMessage.error(response.message || `${action}失败`)
     }
-  ).then(() => {
-    row.status = row.status === 'active' ? 'inactive' : 'active'
-    ElMessage.success(`${action}成功`)
-  })
+  } catch (error) {
+    // 用户取消操作
+    if (error !== 'cancel') {
+      ElMessage.error('操作失败')
+      console.error('Failed to toggle status:', error)
+    }
+  }
 }
 
-const handleDelete = (row: Template) => {
-  ElMessageBox.confirm(
-    `确定要删除模板"${row.name}"吗？`,
-    '警告',
-    {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
-      type: 'warning'
+const handleDelete = async (row: SmsTemplate) => {
+  try {
+    await ElMessageBox.confirm(
+      `确定要删除模板"${row.name}"吗？`,
+      '警告',
+      {
+        confirmButtonText: '确定',
+        cancelButtonText: '取消',
+        type: 'warning'
+      }
+    )
+    
+    const response = await smsTemplateService.deleteTemplate(row.id)
+    
+    if (response.code === 200) {
+      const index = templateList.value.findIndex(item => item.id === row.id)
+      if (index > -1) {
+        templateList.value.splice(index, 1)
+        ElMessage.success('删除成功')
+      }
+    } else {
+      ElMessage.error(response.message || '删除失败')
     }
-  ).then(() => {
-    const index = templateList.value.findIndex(item => item.id === row.id)
-    if (index > -1) {
-      templateList.value.splice(index, 1)
-      ElMessage.success('删除成功')
+  } catch (error) {
+    // 用户取消操作
+    if (error !== 'cancel') {
+      ElMessage.error('删除失败')
+      console.error('Failed to delete template:', error)
     }
-  })
+  }
 }
 
 const handleSubmit = async () => {
   if (!templateFormRef.value) return
   
-  await templateFormRef.value.validate((valid) => {
+  await templateFormRef.value.validate(async (valid) => {
     if (valid) {
       submitLoading.value = true
       
-      setTimeout(() => {
-        submitLoading.value = false
-        
-        if (templateForm.id === 0) {
-          // 新增
-          const newTemplate: Template = {
-            id: Date.now(),
-            name: templateForm.name,
-            type: templateForm.type,
-            content: templateForm.content,
-            platform: templateForm.platform,
-            status: templateForm.status,
-            createdAt: new Date().toLocaleString()
-          }
-          templateList.value.unshift(newTemplate)
-          ElMessage.success('新增成功')
-        } else {
+      try {
+        let response
+        if (templateForm.id) {
           // 编辑
-          const index = templateList.value.findIndex(item => item.id === templateForm.id)
-          if (index > -1) {
-            templateList.value[index] = {
-              ...templateList.value[index],
-              name: templateForm.name,
-              type: templateForm.type,
-              content: templateForm.content,
-              platform: templateForm.platform,
-              status: templateForm.status
-            }
-            ElMessage.success('编辑成功')
-          }
+          response = await smsTemplateService.updateTemplate(templateForm.id, templateForm)
+        } else {
+          // 新增
+          response = await smsTemplateService.createTemplate(templateForm)
         }
         
-        dialogVisible.value = false
-      }, 500)
+        if (response.code === 200) {
+          ElMessage.success(templateForm.id ? '编辑成功' : '新增成功')
+          dialogVisible.value = false
+          loadData() // 重新加载数据
+        } else {
+          ElMessage.error(response.message || '操作失败')
+        }
+      } catch (error) {
+        ElMessage.error('操作失败')
+        console.error('Failed to submit form:', error)
+      } finally {
+        submitLoading.value = false
+      }
     }
   })
 }

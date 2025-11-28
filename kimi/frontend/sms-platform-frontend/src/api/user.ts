@@ -1,8 +1,139 @@
 import type { User, UserForm, UserSearchParams, PaginatedResponse, ApiResponse } from '@/types/system'
 
+// 登录请求参数
+export interface LoginRequest {
+  username: string
+  password: string
+  captcha: string
+  captchaId?: string
+}
+
+// 登录响应
+export interface LoginResponse {
+  token: string
+  user: User
+}
+
+// 验证码响应
+export interface CaptchaResponse {
+  captchaId: string
+  captchaImage: string // base64编码的图片
+}
+
 // 用户管理API服务
 class UserService {
   private baseUrl = '/api/users'
+
+  /**
+   * 获取验证码
+   */
+  async getCaptcha(): Promise<ApiResponse<CaptchaResponse>> {
+    // TODO: 替换为真实的API调用
+    // const response = await fetch('/api/captcha')
+    // const data = await response.json()
+    // return data
+
+    // 模拟验证码数据
+    return new Promise(resolve => {
+      setTimeout(() => {
+        resolve({
+          code: 200,
+          message: 'success',
+          data: {
+            captchaId: 'captcha-' + Date.now(),
+            captchaImage: '' // 使用本地生成的验证码，不需要base64图片
+          },
+          success: true
+        })
+      }, 200)
+    })
+  }
+
+  /**
+   * 用户登录
+   */
+  async login(loginData: LoginRequest): Promise<ApiResponse<LoginResponse>> {
+    // TODO: 替换为真实的API调用
+    // const response = await fetch('/api/login', {
+    //   method: 'POST',
+    //   headers: {
+    //     'Content-Type': 'application/json'
+    //   },
+    //   body: JSON.stringify(loginData)
+    // })
+    // const data = await response.json()
+    // return data
+
+    // 模拟登录逻辑
+    return new Promise(resolve => {
+      setTimeout(() => {
+        // 模拟验证码验证失败
+        if (loginData.captcha !== '1234') {
+          resolve({
+            code: 400,
+            message: '验证码错误',
+            data: {} as LoginResponse,
+            success: false
+          })
+          return
+        }
+
+        // 模拟用户名密码验证
+        if (loginData.username === 'admin' && loginData.password === '123456') {
+          const mockUser: User = {
+            id: 1,
+            username: 'admin',
+            realName: '超级管理员',
+            email: 'admin@example.com',
+            phone: '13800138000',
+            status: 1,
+            createTime: '2024-01-01 10:00:00',
+            updateTime: '2024-01-01 10:00:00'
+          }
+
+          resolve({
+            code: 200,
+            message: '登录成功',
+            data: {
+              token: 'mock-token-' + Date.now(),
+              user: mockUser
+            },
+            success: true
+          })
+        } else {
+          resolve({
+            code: 401,
+            message: '用户名或密码错误',
+            data: {} as LoginResponse,
+            success: false
+          })
+        }
+      }, 1000)
+    })
+  }
+
+  /**
+   * 用户登出
+   */
+  async logout(): Promise<ApiResponse<void>> {
+    // TODO: 替换为真实的API调用
+    // const response = await fetch('/api/logout', {
+    //   method: 'POST'
+    // })
+    // const data = await response.json()
+    // return data
+
+    return new Promise(resolve => {
+      setTimeout(() => {
+        resolve({
+          code: 200,
+          message: '登出成功',
+          data: undefined as any,
+          success: true
+        })
+      }, 200)
+    })
+  }
 
   /**
    * 获取用户列表
