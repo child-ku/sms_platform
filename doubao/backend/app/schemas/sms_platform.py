@@ -121,6 +121,38 @@ class SmsTemplateResponse(SmsTemplateBase):
         from_attributes = True
 
 
+# 短信消息相关Schema
+class SmsMessageBase(BaseModel):
+    phone_number: str = Field(..., min_length=1, max_length=20, description="手机号码")
+    content: str = Field(..., min_length=1, max_length=1000, description="短信内容")
+    template_id: Optional[int] = Field(None, description="模板ID")
+    platform_id: int = Field(..., description="短信平台ID")
+
+
+class SmsMessageCreate(SmsMessageBase):
+    """创建短信消息的请求模型"""
+    pass
+
+
+class SmsMessageUpdate(BaseModel):
+    """更新短信消息的请求模型"""
+    status: Optional[str] = Field(None, description="状态：pending, sent, failed")
+    error_message: Optional[str] = Field(None, description="错误信息")
+    update_time: Optional[datetime] = Field(None, description="更新时间")
+
+
+class SmsMessageResponse(SmsMessageBase):
+    """短信消息的响应模型"""
+    id: int
+    status: Optional[str] = Field("pending", description="发送状态")
+    create_time: datetime
+    update_time: Optional[datetime]
+    error_message: Optional[str] = Field(None, description="错误信息")
+    
+    class Config:
+        from_attributes = True
+
+
 # 分页响应Schema
 class PaginatedResponse(BaseModel):
     """分页响应模型"""

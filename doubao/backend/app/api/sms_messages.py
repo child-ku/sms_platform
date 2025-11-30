@@ -6,6 +6,7 @@ from app.models.sms_platform import SmsMessage, SmsTemplate, SmsPlatform
 from app.schemas.sms_platform import (
     SmsMessageCreate, 
     SmsMessageResponse,
+    SmsMessageUpdate,
     PaginatedResponse
 )
 from app.utils import validate_phone_number
@@ -158,10 +159,10 @@ def get_sms_message(
     return db_message
 
 
-@router.put("/messages/{sms_id}", response_model=SMSMessageResponse)
+@router.put("/messages/{sms_id}", response_model=SmsMessageResponse)
 def update_sms_message(
     sms_id: int,
-    sms_update: SMSMessageUpdate,
+    sms_update: SmsMessageUpdate,
     db: Session = Depends(get_db)
 ):
     """
@@ -170,18 +171,18 @@ def update_sms_message(
     - **status**: 更新状态
     - **error_message**: 更新错误信息
     """
-    db_sms = db.query(SMSMessage).filter(SMSMessage.id == sms_id).first()
-    if not db_sms:
-        raise HTTPException(status_code=404, detail="SMS message not found")
+    db_message = db.query(SmsMessage).filter(SmsMessage.id == sms_id).first()
+    if not db_message:
+        raise HTTPException(status_code=404, detail="短信消息不存在")
     
     # 更新字段
-    update_data = sms_update.model_dump(exclude_unset=True)
-    for field, value in update_data.items():
-        setattr(db_sms, field, value)
+    for field, value in sms_update.items():
+        if hasattr(db_message, field):
+            setattr(db_message, field, value)
     
     db.commit()
-    db.refresh(db_sms)
-    return db_sms
+    db.refresh(db_message)
+    return db_message
 
 
 @router.delete("/messages/{sms_id}", status_code=204)

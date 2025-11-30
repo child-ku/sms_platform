@@ -33,10 +33,11 @@ class SmsMessage(Base):
     __tablename__ = "sms_messages"
     
     id = Column(Integer, primary_key=True, index=True)
-    phone = Column(String(20), index=True, nullable=False, comment="手机号码")
+    phone_number = Column(String(20), index=True, nullable=False, comment="手机号码")
     content = Column(String(500), nullable=False, comment="短信内容")
-    status = Column(Integer, default=0, comment="状态：1成功，0失败")
-    send_time = Column(DateTime(timezone=True), server_default=func.now(), comment="发送时间")
+    status = Column(String(20), default="pending", comment="状态：pending, sent, failed")
+    create_time = Column(DateTime(timezone=True), server_default=func.now(), comment="创建时间")
+    update_time = Column(DateTime(timezone=True), onupdate=func.now(), comment="更新时间")
     error_message = Column(String(500), nullable=True, comment="错误信息")
-    platform_id = Column(Integer, nullable=True, comment="使用的平台ID")
+    platform_id = Column(Integer, nullable=False, comment="使用的平台ID")
     template_id = Column(Integer, nullable=True, comment="使用的模板ID")

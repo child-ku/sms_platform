@@ -85,14 +85,15 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, watch } from 'vue'
-import { ElCard, ElForm, ElFormItem, ElInput, ElSelect, ElOption, ElButton, ElTable, ElTableColumn, ElTag, ElPagination, ElMessage, ElDialog, FormInstance } from 'element-plus'
+import { ref, reactive, watch, onMounted } from 'vue'
+import { ElCard, ElForm, ElFormItem, ElInput, ElSelect, ElOption, ElButton, ElTable, ElTableColumn, ElTag, ElPagination, ElMessage, ElDialog, FormInstance, ElLoading } from 'element-plus'
+import { smsPlatformApi } from '../utils/api'
 
-// 模拟数据
-const platformList = ref([
-  { id: 1, name: '阿里云短信', apiUrl: 'https://dysmsapi.aliyuncs.com', apiKey: 'xxxxxx', status: 1, createTime: '2023-01-01 12:00:00' },
-  { id: 2, name: '腾讯云短信', apiUrl: 'https://sms.tencentcloudapi.com', apiKey: 'yyyyyy', status: 0, createTime: '2023-01-02 14:00:00' }
-])
+// 开发调试
+console.log('API模块已导入');
+
+// 平台列表数据
+const platformList = ref<any[]>([])
 
 const searchForm = reactive({
   name: '',
@@ -102,8 +103,11 @@ const searchForm = reactive({
 const pagination = reactive({
   page: 1,
   pageSize: 10,
-  total: 2
+  total: 0
 })
+
+// 加载中状态
+const loading = ref(false)
 
 // 对话框相关
 const dialogVisible = ref(false)
@@ -143,22 +147,61 @@ const platformRules = reactive({
 })
 
 // 获取当前时间
-const getCurrentTime = () => {
-  const now = new Date()
-  return now.toLocaleString('zh-CN', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hour12: false
-  }).replace(/\//g, '-')
+// 获取平台列表
+const fetchPlatformList = async () => {
+  loading.value = true
+  console.log('开始获取平台列表...', {
+    page: pagination.page,
+    pageSize: pagination.pageSize,
+    name: searchForm.name,
+    status: searchForm.status
+  })
+  
+  try {
+    console.log('调用API获取平台列表')
+    const response = await smsPlatformApi.getPlatforms(
+      pagination.page, 
+      pagination.pageSize,
+      searchForm.name,
+      searchForm.status
+    )
+    
+    console.log('API响应数据:', response)
+    
+    if (response && response.items) {
+      // 调整字段名称以匹配前端组件
+      platformList.value = response.items.map((item: any) => ({
+        id: item.id,
+        name: item.name,
+        apiUrl: item.api_url,
+        apiKey: item.api_key,
+        status: item.status,
+        createTime: item.create_time,
+        updateTime: item.update_time || ''
+      }))
+      
+      // 更新分页信息
+      pagination.total = response.total || 0
+      pagination.totalPages = response.total_pages || Math.ceil((response.total || 0) / pagination.pageSize)
+      
+      console.log('数据加载成功，共', platformList.value.length, '条记录')
+    } else {
+      console.error('API响应格式错误:', response)
+      ElMessage.error('获取平台列表失败：响应格式错误')
+    }
+  } catch (error) {
+    ElMessage.error('获取平台列表失败')
+    console.error('Error fetching platforms:', error)
+    if (error instanceof Error) {
+      console.error('Error message:', error.message)
+    }
+  } finally {
+    loading.value = false
+  }
 }
 
 // 打开添加平台对话框
 const handleAdd = () => {
-  console.log('handleAdd called')
   dialogTitle.value = '添加平台'
   // 重置表单
   platformForm.id = 0
@@ -167,10 +210,8 @@ const handleAdd = () => {
   platformForm.apiKey = ''
   platformForm.status = '1'
   // 清除表单验证
-  // 移除resetFields调用，可能是问题所在
-  // platformFormRef.value?.resetFields()
+  platformFormRef.value?.clearValidate()
   dialogVisible.value = true
-  console.log('dialogVisible set to:', dialogVisible.value)
 }
 
 // 打开编辑平台对话框
@@ -188,47 +229,55 @@ const handleEdit = (row: any) => {
 }
 
 // 保存平台
-const handleSave = () => {
-  platformFormRef.value?.validate((valid) => {
+const handleSave = async () => {
+  platformFormRef.value?.validate(async (valid) => {
     if (valid) {
-      if (platformForm.id === 0) {
-        // 添加平台
-        const newPlatform = {
-          id: Math.max(...platformList.value.map(p => p.id)) + 1,
-          name: platformForm.name,
-          apiUrl: platformForm.apiUrl,
-          apiKey: platformForm.apiKey,
-          status: parseInt(platformForm.status),
-          createTime: getCurrentTime()
-        }
-        platformList.value.push(newPlatform)
-        pagination.total = platformList.value.length
-        ElMessage.success('添加平台成功')
-      } else {
-        // 编辑平台
-        const index = platformList.value.findIndex(p => p.id === platformForm.id)
-        if (index !== -1) {
-          platformList.value[index] = {
-            ...platformList.value[index],
-            name: platformForm.name,
-            apiUrl: platformForm.apiUrl,
-            apiKey: platformForm.apiKey,
-            status: parseInt(platformForm.status)
-          }
+      const platformData = {
+        name: platformForm.name,
+        api_url: platformForm.apiUrl,
+        api_key: platformForm.apiKey,
+        status: parseInt(platformForm.status)
+      }
+      
+      try {
+        if (platformForm.id === 0) {
+          // 添加平台
+          await smsPlatformApi.createPlatform(platformData)
+          ElMessage.success('添加平台成功')
+        } else {
+          // 编辑平台
+          await smsPlatformApi.updatePlatform(platformForm.id, platformData)
           ElMessage.success('编辑平台成功')
         }
+        
+        dialogVisible.value = false
+        // 重新加载列表
+        fetchPlatformList()
+      } catch (error) {
+        ElMessage.error(platformForm.id === 0 ? '添加平台失败' : '编辑平台失败')
+        console.error('Error saving platform:', error)
       }
-      dialogVisible.value = false
     }
   })
 }
 
-const handleDelete = (row: any) => {
-  ElMessage.info('删除平台功能待实现')
+// 删除平台
+const handleDelete = async (row: any) => {
+  try {
+    await smsPlatformApi.deletePlatform(row.id)
+    ElMessage.success('删除平台成功')
+    // 重新加载列表
+    fetchPlatformList()
+  } catch (error) {
+    ElMessage.error('删除平台失败')
+    console.error('Error deleting platform:', error)
+  }
 }
 
+// 搜索平台
 const handleSearch = () => {
-  ElMessage.info('搜索功能待实现')
+  pagination.page = 1
+  fetchPlatformList()
 }
 
 const handleReset = () => {
@@ -236,13 +285,24 @@ const handleReset = () => {
   searchForm.status = ''
 }
 
+// 处理页码大小变化
 const handleSizeChange = (val: number) => {
   pagination.pageSize = val
+  pagination.page = 1
+  fetchPlatformList()
 }
 
+// 处理页码变化
 const handleCurrentChange = (val: number) => {
   pagination.page = val
+  fetchPlatformList()
 }
+
+// 页面加载时获取数据
+onMounted(() => {
+  console.log('页面已加载，开始获取数据...')
+  fetchPlatformList()
+})
 </script>
 
 <style scoped>
