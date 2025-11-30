@@ -1,0 +1,1 @@
+# 所有Schema都在 sms_platform.py 中定义
