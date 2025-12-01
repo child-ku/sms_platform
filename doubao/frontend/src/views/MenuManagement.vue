@@ -59,7 +59,8 @@
 
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue'
-import { ElMessage, ElMessageBox, FormInstance } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import type { FormInstance } from 'element-plus'
 
 // 菜单列表数据
 const menus = ref([
@@ -252,20 +253,37 @@ const saveMenu = () => {
     // 编辑菜单
     const index = menus.value.findIndex(m => m.id === menuForm.id)
     if (index !== -1) {
-      menus.value[index] = {
-        ...menus.value[index],
-        name: menuForm.name,
-        path: menuForm.path,
-        icon: menuForm.icon,
-        parentId: menuForm.parentId,
-        parentName: parentName,
-        sort: menuForm.sort,
-        updateTime: new Date().toLocaleString()
+      const existingMenu = menus.value[index]
+      if (existingMenu) {
+        menus.value[index] = {
+          id: existingMenu.id,
+          name: menuForm.name,
+          path: menuForm.path,
+          icon: menuForm.icon,
+          parentId: menuForm.parentId,
+          parentName: parentName,
+          sort: menuForm.sort,
+          createTime: existingMenu.createTime,
+          updateTime: new Date().toLocaleString()
+        }
       }
       // 更新扁平化列表
       const tableIndex = menuList.value.findIndex(m => m.id === menuForm.id)
       if (tableIndex !== -1) {
-        menuList.value[tableIndex] = {...menus.value[index]}
+        const updatedMenu = menus.value[index]
+        if (updatedMenu) {
+          menuList.value[tableIndex] = {
+            id: updatedMenu.id,
+            name: updatedMenu.name,
+            path: updatedMenu.path,
+            icon: updatedMenu.icon,
+            parentId: updatedMenu.parentId,
+            parentName: updatedMenu.parentName,
+            sort: updatedMenu.sort,
+            createTime: updatedMenu.createTime,
+            updateTime: updatedMenu.updateTime
+          }
+        }
       }
       ElMessage.success('菜单编辑成功')
     }

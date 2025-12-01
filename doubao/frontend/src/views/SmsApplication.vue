@@ -29,17 +29,17 @@
         <el-table-column prop="appKey" label="应用密钥"></el-table-column>
         <el-table-column prop="status" label="状态" width="100">
           <template #default="scope">
-            <el-tag :type="scope.row.status === 1 ? 'success' : 'danger'">
-              {{ scope.row.status === 1 ? '启用' : '禁用' }}
-            </el-tag>
+              <el-tag :type="scope.row.status === 1 ? 'success' : 'danger'">
+                {{ scope.row.status === 1 ? '启用' : '禁用' }}
+              </el-tag>
           </template>
         </el-table-column>
         <el-table-column prop="createTime" label="创建时间"></el-table-column>
         <el-table-column label="操作" width="200">
-          <template #default="scope">
-            <el-button type="text" @click="handleEdit(scope.row)">编辑</el-button>
-            <el-button type="text" @click="handleDelete(scope.row)">删除</el-button>
-            <el-button type="text" @click="handleStats(scope.row)">统计</el-button>
+          <template #default>
+              <el-button type="text" @click="handleEdit">编辑</el-button>
+              <el-button type="text" @click="handleDelete">删除</el-button>
+              <el-button type="text" @click="handleStats">统计</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -150,8 +150,9 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, watch, onMounted, onUnmounted } from 'vue'
-import { ElCard, ElForm, ElFormItem, ElInput, ElSelect, ElOption, ElButton, ElTable, ElTableColumn, ElTag, ElPagination, ElMessage, ElDialog, FormInstance, ElTabs, ElTabPane, ElDatePicker } from 'element-plus'
+import { ref, reactive, watch } from 'vue'
+import { ElCard, ElForm, ElFormItem, ElInput, ElSelect, ElOption, ElButton, ElTable, ElTableColumn, ElTag, ElPagination, ElMessage, ElDialog, ElTabs, ElTabPane, ElDatePicker } from 'element-plus'
+import type { FormInstance } from 'element-plus'
 import * as echarts from 'echarts'
 
 // 模拟数据
@@ -159,6 +160,21 @@ const applicationList = ref([
   { id: 1, name: '用户注册通知', appKey: 'APP_KEY_001', status: 1, createTime: '2023-01-01 12:00:00' },
   { id: 2, name: '订单状态提醒', appKey: 'APP_KEY_002', status: 0, createTime: '2023-01-02 14:00:00' }
 ])
+
+// 定义每日统计类型
+interface DailyStats {
+  date: string;
+  sendCount: number;
+}
+
+// 定义发送明细类型
+interface SendDetail {
+  id: number;
+  phone: string;
+  content: string;
+  status: number;
+  sendTime: string;
+}
 
 // 查询统计相关数据
 const statsDialogVisible = ref(false)
@@ -168,8 +184,8 @@ const statsForm = reactive({
   applicationId: '',
   dateRange: [] as Date[]
 })
-const dailyStatsList = ref([])
-const sendDetailsList = ref([])
+const dailyStatsList = ref<DailyStats[]>([])
+const sendDetailsList = ref<SendDetail[]>([])
 const detailsPagination = reactive({
   page: 1,
   pageSize: 10,
@@ -280,7 +296,7 @@ const handleStats = (row: any) => {
 
 // 处理应用选择变化
 const handleApplicationChange = () => {
-  const app = applicationList.value.find(app => app.id === statsForm.applicationId)
+  const app = applicationList.value.find(app => app.id === parseInt(statsForm.applicationId))
   selectedApplicationName.value = app ? app.name : ''
 }
 
@@ -457,23 +473,28 @@ const handleSave = () => {
         ElMessage.success('添加应用成功')
       } else {
         // 编辑应用
-        const index = applicationList.value.findIndex(p => p.id === applicationForm.id)
-        if (index !== -1) {
-          applicationList.value[index] = {
-            ...applicationList.value[index],
-            name: applicationForm.name,
-            appKey: applicationForm.appKey,
-            status: parseInt(applicationForm.status)
+          const index = applicationList.value.findIndex(p => p.id === applicationForm.id)
+          if (index !== -1) {
+            // 确保id为number类型
+            const existingApp = applicationList.value[index]
+            if (existingApp) {
+              applicationList.value[index] = {
+                id: existingApp.id,
+                name: applicationForm.name,
+                appKey: applicationForm.appKey,
+                status: parseInt(applicationForm.status),
+                createTime: existingApp.createTime
+              }
+              ElMessage.success('编辑应用成功')
+            }
           }
-          ElMessage.success('编辑应用成功')
-        }
       }
       dialogVisible.value = false
     }
   })
 }
 
-const handleDelete = (row: any) => {
+const handleDelete = () => {
   ElMessage.info('删除应用功能待实现')
 }
 

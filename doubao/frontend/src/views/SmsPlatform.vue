@@ -37,11 +37,11 @@
         </el-table-column>
         <el-table-column prop="createTime" label="创建时间"></el-table-column>
         <el-table-column label="操作" width="150">
-          <template #default="scope">
-            <el-button type="text" @click="handleEdit(scope.row)">编辑</el-button>
-            <el-button type="text" @click="handleDelete(scope.row)">删除</el-button>
-          </template>
-        </el-table-column>
+            <template #default>
+            <el-button type="text" @click="handleEdit">编辑</el-button>
+            <el-button type="text" @click="handleDelete">删除</el-button>
+            </template>
+          </el-table-column>
       </el-table>
       <el-pagination
         @size-change="handleSizeChange"
@@ -86,7 +86,8 @@
 
 <script setup lang="ts">
 import { ref, reactive, watch, onMounted } from 'vue'
-import { ElCard, ElForm, ElFormItem, ElInput, ElSelect, ElOption, ElButton, ElTable, ElTableColumn, ElTag, ElPagination, ElMessage, ElDialog, FormInstance, ElLoading } from 'element-plus'
+import { ElCard, ElForm, ElFormItem, ElInput, ElSelect, ElOption, ElButton, ElTable, ElTableColumn, ElTag, ElPagination, ElMessage, ElDialog } from 'element-plus'
+import type { FormInstance } from 'element-plus'
 import { smsPlatformApi } from '../utils/api'
 
 // 开发调试
@@ -182,7 +183,7 @@ const fetchPlatformList = async () => {
       
       // 更新分页信息
       pagination.total = response.total || 0
-      pagination.totalPages = response.total_pages || Math.ceil((response.total || 0) / pagination.pageSize)
+      // 移除不存在的totalPages属性
       
       console.log('数据加载成功，共', platformList.value.length, '条记录')
     } else {
@@ -230,7 +231,7 @@ const handleEdit = (row: any) => {
 
 // 保存平台
 const handleSave = async () => {
-  platformFormRef.value?.validate(async (valid) => {
+  platformFormRef.value?.validate(async (valid: boolean) => {
     if (valid) {
       const platformData = {
         name: platformForm.name,
@@ -242,11 +243,13 @@ const handleSave = async () => {
       try {
         if (platformForm.id === 0) {
           // 添加平台
-          await smsPlatformApi.createPlatform(platformData)
+          // 将status转换为string类型以匹配接口要求
+          await smsPlatformApi.createPlatform({...platformData, status: platformData.status.toString()})
           ElMessage.success('添加平台成功')
         } else {
           // 编辑平台
-          await smsPlatformApi.updatePlatform(platformForm.id, platformData)
+          // 将status转换为string类型以匹配接口要求
+          await smsPlatformApi.updatePlatform(platformForm.id, {...platformData, status: platformData.status.toString()})
           ElMessage.success('编辑平台成功')
         }
         
