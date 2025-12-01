@@ -54,6 +54,19 @@ export interface User {
   updateTime: string;
 }
 
+// 用户登录请求
+export interface UserLoginRequest {
+  username: string;
+  password: string;
+}
+
+// 用户登录响应
+export interface UserLoginResponse {
+  access_token: string;
+  token_type: string;
+  user: User;
+}
+
 // 用户创建/更新请求
 export interface UserRequest {
   username: string;
@@ -65,6 +78,23 @@ export interface UserRequest {
 
 // 用户管理API方法
 export const userApi = {
+  // 用户登录
+  async login(data: UserLoginRequest): Promise<UserLoginResponse> {
+    const url = `${API_BASE_URL}/users/login`;
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(data)
+    });
+    
+    if (!response.ok) {
+      throw new HttpError(`登录失败: ${response.status}`, response.status);
+    }
+    
+    return await response.json();
+  },
   // 获取用户列表
   async getUsers(
     page: number = 1,
@@ -226,7 +256,8 @@ export const smsPlatformApi = {
     const response = await fetch(url, {
       method: 'GET',
       headers: {
-        'Content-Type': 'application/json'
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${localStorage.getItem('token')}`
       }
     });
     
@@ -243,7 +274,8 @@ export const smsPlatformApi = {
     const response = await fetch(url, {
       method: 'GET',
       headers: {
-        'Content-Type': 'application/json'
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${localStorage.getItem('token')}`
       }
     });
     
@@ -260,7 +292,8 @@ export const smsPlatformApi = {
     const response = await fetch(url, {
       method: 'POST',
       headers: {
-        'Content-Type': 'application/json'
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${localStorage.getItem('token')}`
       },
       body: JSON.stringify(data)
     });
@@ -278,7 +311,8 @@ export const smsPlatformApi = {
     const response = await fetch(url, {
       method: 'PUT',
       headers: {
-        'Content-Type': 'application/json'
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${localStorage.getItem('token')}`
       },
       body: JSON.stringify(data)
     });
@@ -296,7 +330,8 @@ export const smsPlatformApi = {
     const response = await fetch(url, {
       method: 'DELETE',
       headers: {
-        'Content-Type': 'application/json'
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${localStorage.getItem('token')}`
       }
     });
     

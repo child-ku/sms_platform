@@ -32,6 +32,7 @@ import { ref, reactive } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElForm, ElFormItem, ElInput, ElButton, ElCard, ElMessage } from 'element-plus'
 import generateCaptcha from '../utils/captcha'
+import { userApi } from '../utils/api'
 
 const router = useRouter()
 const loginFormRef = ref<InstanceType<typeof ElForm>>()
@@ -76,15 +77,26 @@ const loginForm = reactive({
   captcha: ''
 })
 
-const handleLogin = () => {
+const handleLogin = async () => {
   if (!loginFormRef.value) return
-  loginFormRef.value.validate((valid) => {
+  loginFormRef.value.validate(async (valid) => {
     if (valid) {
-      // 这里应该调用后端接口进行登录验证
-      // 暂时模拟登录成功
-      localStorage.setItem('token', 'fake-token')
-      ElMessage.success('登录成功')
-      router.push('/dashboard')
+      try {
+        // 调用后端登录接口
+        const response = await userApi.login({
+          username: loginForm.username,
+          password: loginForm.password
+        })
+        
+        // 保存令牌到本地存储
+        localStorage.setItem('token', response.access_token)
+        
+        ElMessage.success('登录成功')
+        router.push('/dashboard')
+      } catch (error) {
+        ElMessage.error('登录失败：用户名或密码错误')
+        console.error('登录错误：', error)
+      }
     } else {
       ElMessage.error('请输入正确的用户名和密码')
     }
