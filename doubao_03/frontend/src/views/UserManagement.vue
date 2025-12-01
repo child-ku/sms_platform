@@ -91,40 +91,10 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted, watch } from 'vue'
 import { ElMessage, ElMessageBox, FormInstance, Table } from 'element-plus'
+import http from '@/utils/http'
 
 // 用户列表数据
-const users = ref([
-  {
-    id: 1,
-    username: 'admin',
-    email: 'admin@example.com',
-    phone: '13800138000',
-    roleName: '超级管理员',
-    status: 'active',
-    createTime: '2023-01-01 10:00:00',
-    updateTime: '2023-01-01 10:00:00'
-  },
-  {
-    id: 2,
-    username: 'user1',
-    email: 'user1@example.com',
-    phone: '13800138001',
-    roleName: '普通管理员',
-    status: 'active',
-    createTime: '2023-01-01 11:00:00',
-    updateTime: '2023-01-01 11:00:00'
-  },
-  {
-    id: 3,
-    username: 'user2',
-    email: 'user2@example.com',
-    phone: '13800138002',
-    roleName: '普通用户',
-    status: 'disabled',
-    createTime: '2023-01-01 12:00:00',
-    updateTime: '2023-01-01 12:00:00'
-  }
-])
+const users = ref<any[]>([])
 
 // 角色列表数据
 const roles = ref([
@@ -188,9 +158,17 @@ const getDefaultSelection = () => {
 }
 
 // 页面加载时获取用户列表
+const fetchUsers = async () => {
+  try {
+    const response = await http.get('/users')
+    users.value = response
+  } catch (error) {
+    ElMessage.error('获取用户列表失败')
+  }
+}
+
 onMounted(() => {
-  // 实际项目中这里应该调用API获取数据
-  console.log('User management page loaded')
+  fetchUsers()
 })
 
 // 打开添加用户对话框
@@ -207,38 +185,34 @@ const openAddUserDialog = () => {
 
 // 打开编辑用户对话框
 const openEditUserDialog = (user: any) => {
-  console.log('openEditUserDialog called!');
-  dialogVisible.value = true;
+  dialogTitle.value = '编辑用户'
+  userForm.id = user.id
+  userForm.username = user.username
+  userForm.email = user.email
+  userForm.phone = user.phone
+  userForm.status = user.status
+  dialogVisible.value = true
 }
 
 // 保存用户
-const saveUser = () => {
-  userFormRef.value?.validate((valid) => {
+const saveUser = async () => {
+  userFormRef.value?.validate(async (valid) => {
     if (valid) {
-      if (userForm.id === 0) {
-        // 添加用户
-        const newUser = {
-          ...userForm,
-          id: Math.max(...users.value.map(u => u.id)) + 1,
-          roleName: '普通用户', // 默认角色
-          createTime: new Date().toISOString().slice(0, 19).replace('T', ' '),
-          updateTime: new Date().toISOString().slice(0, 19).replace('T', ' ')
-        }
-        users.value.push(newUser)
-        ElMessage.success('用户添加成功')
-      } else {
-        // 编辑用户
-        const index = users.value.findIndex(u => u.id === userForm.id)
-        if (index !== -1) {
-          users.value[index] = {
-            ...users.value[index],
-            ...userForm,
-            updateTime: new Date().toISOString().slice(0, 19).replace('T', ' ')
-          }
+      try {
+        if (userForm.id === 0) {
+          // 添加用户
+          await http.post('/users', userForm)
+          ElMessage.success('用户添加成功')
+        } else {
+          // 编辑用户
+          await http.put(`/users/${userForm.id}`, userForm)
           ElMessage.success('用户编辑成功')
         }
+        dialogVisible.value = false
+        fetchUsers() // 刷新用户列表
+      } catch (error) {
+        ElMessage.error('保存用户失败')
       }
-      dialogVisible.value = false
     } else {
       ElMessage.error('表单验证失败')
       return false
@@ -256,11 +230,13 @@ const deleteUser = (id: number) => {
       cancelButtonText: '取消',
       type: 'warning'
     }
-  ).then(() => {
-    const index = users.value.findIndex(u => u.id === id)
-    if (index !== -1) {
-      users.value.splice(index, 1)
+  ).then(async () => {
+    try {
+      await http.delete(`/users/${id}`)
       ElMessage.success('用户删除成功')
+      fetchUsers() // 刷新用户列表
+    } catch (error) {
+      ElMessage.error('删除用户失败')
     }
   }).catch(() => {
     ElMessage.info('已取消删除')
@@ -283,13 +259,13 @@ const saveRoleAssignment = () => {
 }
 
 // 切换用户状态
-const toggleUserStatus = (user: any) => {
-  const newStatus = user.status === 'active' ? 'disabled' : 'active'
-  const index = users.value.findIndex(u => u.id === user.id)
-  if (index !== -1) {
-    users.value[index].status = newStatus
-    users.value[index].updateTime = new Date().toISOString().slice(0, 19).replace('T', ' ')
-    ElMessage.success(`用户已${newStatus === 'active' ? '启用' : '禁用'}`)
+const toggleUserStatus = async (user: any) => {
+  try {
+    await http.patch(`/users/${user.id}/status`)
+    ElMessage.success(`用户已${user.status === 'active' ? '禁用' : '启用'}`)
+    fetchUsers() // 刷新用户列表
+  } catch (error) {
+    ElMessage.error('切换用户状态失败')
   }
 }
 </script>

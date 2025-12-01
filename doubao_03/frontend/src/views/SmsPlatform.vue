@@ -85,24 +85,24 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, watch } from 'vue'
-import { ElCard, ElForm, ElFormItem, ElInput, ElSelect, ElOption, ElButton, ElTable, ElTableColumn, ElTag, ElPagination, ElMessage, ElDialog, FormInstance } from 'element-plus'
+import { ref, reactive, watch, onMounted } from 'vue'
+import { ElCard, ElForm, ElFormItem, ElInput, ElSelect, ElOption, ElButton, ElTable, ElTableColumn, ElTag, ElPagination, ElMessage, ElDialog, FormInstance, ElMessageBox } from 'element-plus'
+import http from '../utils/http'
 
-// 模拟数据
-const platformList = ref([
-  { id: 1, name: '阿里云短信', apiUrl: 'https://dysmsapi.aliyuncs.com', apiKey: 'xxxxxx', status: 1, createTime: '2023-01-01 12:00:00' },
-  { id: 2, name: '腾讯云短信', apiUrl: 'https://sms.tencentcloudapi.com', apiKey: 'yyyyyy', status: 0, createTime: '2023-01-02 14:00:00' }
-])
+// 平台列表数据
+const platformList = ref<any[]>([])
 
+// 搜索表单数据
 const searchForm = reactive({
   name: '',
   status: ''
 })
 
+// 分页数据
 const pagination = reactive({
   page: 1,
   pageSize: 10,
-  total: 2
+  total: 0
 })
 
 // 对话框相关
@@ -120,11 +120,6 @@ const platformForm = reactive({
 })
 
 // 表单验证规则
-// 监听dialogVisible变化
-watch(dialogVisible, (newValue) => {
-  console.log('dialogVisible changed to:', newValue);
-});
-
 const platformRules = reactive({
   name: [
     { required: true, message: '请输入平台名称', trigger: 'blur' },
@@ -142,23 +137,27 @@ const platformRules = reactive({
   ]
 })
 
-// 获取当前时间
-const getCurrentTime = () => {
-  const now = new Date()
-  return now.toLocaleString('zh-CN', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hour12: false
-  }).replace(/\//g, '-')
+// 获取平台列表
+const getPlatformList = async () => {
+  try {
+    const params = {
+      page: pagination.page,
+      page_size: pagination.pageSize,
+      name: searchForm.name,
+      status: searchForm.status ? parseInt(searchForm.status) : undefined
+    }
+    const response = await http.get('/sms-platforms', { params })
+    platformList.value = response
+    // 由于后端API没有返回总条数，这里暂时用列表长度代替
+    pagination.total = response.length
+  } catch (error) {
+    ElMessage.error('获取平台列表失败')
+    console.error('Get platform list error:', error)
+  }
 }
 
 // 打开添加平台对话框
 const handleAdd = () => {
-  console.log('handleAdd called')
   dialogTitle.value = '添加平台'
   // 重置表单
   platformForm.id = 0
@@ -167,10 +166,8 @@ const handleAdd = () => {
   platformForm.apiKey = ''
   platformForm.status = '1'
   // 清除表单验证
-  // 移除resetFields调用，可能是问题所在
-  // platformFormRef.value?.resetFields()
+  platformFormRef.value?.clearValidate()
   dialogVisible.value = true
-  console.log('dialogVisible set to:', dialogVisible.value)
 }
 
 // 打开编辑平台对话框
@@ -188,61 +185,96 @@ const handleEdit = (row: any) => {
 }
 
 // 保存平台
-const handleSave = () => {
-  platformFormRef.value?.validate((valid) => {
-    if (valid) {
-      if (platformForm.id === 0) {
-        // 添加平台
-        const newPlatform = {
-          id: Math.max(...platformList.value.map(p => p.id)) + 1,
-          name: platformForm.name,
-          apiUrl: platformForm.apiUrl,
-          apiKey: platformForm.apiKey,
-          status: parseInt(platformForm.status),
-          createTime: getCurrentTime()
-        }
-        platformList.value.push(newPlatform)
-        pagination.total = platformList.value.length
-        ElMessage.success('添加平台成功')
-      } else {
-        // 编辑平台
-        const index = platformList.value.findIndex(p => p.id === platformForm.id)
-        if (index !== -1) {
-          platformList.value[index] = {
-            ...platformList.value[index],
-            name: platformForm.name,
-            apiUrl: platformForm.apiUrl,
-            apiKey: platformForm.apiKey,
-            status: parseInt(platformForm.status)
-          }
-          ElMessage.success('编辑平台成功')
-        }
-      }
-      dialogVisible.value = false
+const handleSave = async () => {
+  try {
+    await platformFormRef.value?.validate()
+    
+    const platformData = {
+      name: platformForm.name,
+      api_url: platformForm.apiUrl,
+      api_key: platformForm.apiKey,
+      status: parseInt(platformForm.status)
     }
-  })
+    
+    if (platformForm.id === 0) {
+      // 添加平台
+      await http.post('/sms-platforms', platformData)
+      ElMessage.success('添加平台成功')
+    } else {
+      // 编辑平台
+      await http.put(`/sms-platforms/${platformForm.id}`, platformData)
+      ElMessage.success('编辑平台成功')
+    }
+    
+    dialogVisible.value = false
+    // 重新获取平台列表
+    await getPlatformList()
+  } catch (error: any) {
+    console.error('Save platform error:', error)
+    if (error.response?.data?.detail) {
+      ElMessage.error(error.response.data.detail)
+    } else {
+      ElMessage.error('保存平台失败')
+    }
+  }
 }
 
-const handleDelete = (row: any) => {
-  ElMessage.info('删除平台功能待实现')
+// 删除平台
+const handleDelete = async (row: any) => {
+  try {
+    await ElMessageBox.confirm('确定要删除这个平台吗？', '警告', {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: 'warning'
+    })
+    
+    await http.delete(`/sms-platforms/${row.id}`)
+    ElMessage.success('删除平台成功')
+    // 重新获取平台列表
+    await getPlatformList()
+  } catch (error: any) {
+    if (error !== 'cancel') {
+      console.error('Delete platform error:', error)
+      if (error.response?.data?.detail) {
+        ElMessage.error(error.response.data.detail)
+      } else {
+        ElMessage.error('删除平台失败')
+      }
+    }
+  }
 }
 
+// 搜索平台
 const handleSearch = () => {
-  ElMessage.info('搜索功能待实现')
+  pagination.page = 1 // 搜索后回到第一页
+  getPlatformList()
 }
 
+// 重置搜索表单
 const handleReset = () => {
   searchForm.name = ''
   searchForm.status = ''
+  pagination.page = 1 // 重置后回到第一页
+  getPlatformList()
 }
 
+// 分页大小变化
 const handleSizeChange = (val: number) => {
   pagination.pageSize = val
+  pagination.page = 1 // 分页大小变化后回到第一页
+  getPlatformList()
 }
 
+// 当前页码变化
 const handleCurrentChange = (val: number) => {
   pagination.page = val
+  getPlatformList()
 }
+
+// 页面挂载时获取平台列表
+onMounted(() => {
+  getPlatformList()
+})
 </script>
 
 <style scoped>
