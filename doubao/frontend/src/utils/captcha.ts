@@ -16,7 +16,7 @@ function getRandomColor(min: number, max: number): string {
 }
 
 // 生成验证码
-function generateCaptcha(width = 100, height = 40, length = 4): CaptchaResult {
+function generateCaptcha(width = 150, height = 40, length = 4): CaptchaResult {
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
@@ -42,7 +42,8 @@ function generateCaptcha(width = 100, height = 40, length = 4): CaptchaResult {
   ctx.textBaseline = 'middle';
 
   for (let i = 0; i < length; i++) {
-    const char = charset[Math.floor(Math.random() * charset.length)];
+    // 确保char不为undefined
+    const char = charset[Math.floor(Math.random() * charset.length)] || 'A';
     captchaText += char;
     ctx.fillStyle = getRandomColor(50, 150);
     ctx.save();

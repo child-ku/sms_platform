@@ -49,6 +49,17 @@ class SmsPlatform(Base):
     create_time = Column(DateTime, default=datetime.now, nullable=False)
     update_time = Column(DateTime, default=datetime.now, onupdate=datetime.now, nullable=False)
 
+class User(Base):
+    __tablename__ = "users"
+    id = Column(Integer, primary_key=True, index=True)
+    username = Column(String(50), unique=True, index=True, nullable=False)
+    email = Column(String(100), unique=True, index=True, nullable=False)
+    phone = Column(String(20), nullable=True)
+    password = Column(String(100), nullable=False)
+    status = Column(String(20), default="active", nullable=False)
+    create_time = Column(DateTime, default=datetime.now, nullable=False)
+    update_time = Column(DateTime, default=datetime.now, onupdate=datetime.now, nullable=False)
+
 # 创建数据库表
 Base.metadata.create_all(bind=engine)
 
@@ -71,6 +82,31 @@ class SmsPlatformResponse(BaseModel):
     api_url: str
     api_key: str
     status: int
+    create_time: datetime
+    update_time: datetime
+
+    class Config:
+        orm_mode = True
+
+class UserCreate(BaseModel):
+    username: str
+    email: str
+    phone: str = None
+    password: str
+    status: str = "active"
+
+class UserUpdate(BaseModel):
+    username: str
+    email: str
+    phone: str = None
+    status: str
+
+class UserResponse(BaseModel):
+    id: int
+    username: str
+    email: str
+    phone: str
+    status: str
     create_time: datetime
     update_time: datetime
 
@@ -162,6 +198,105 @@ async def delete_sms_platform(platform_id: int, db: SessionLocal = Depends(get_d
     db.delete(db_platform)
     db.commit()
     return {"message": "平台删除成功"}
+
+# 获取用户列表
+@app.get("/api/users", response_model=list[UserResponse])
+async def get_users(
+    username: str = Query(None, description="用户名"),
+    email: str = Query(None, description="邮箱"),
+    status: str = Query(None, description="状态：active-启用，disabled-禁用"),
+    page: int = Query(1, description="页码"),
+    page_size: int = Query(10, description="每页数量"),
+    db: SessionLocal = Depends(get_db)
+):
+    query = db.query(User)
+    if username:
+        query = query.filter(User.username.contains(username))
+    if email:
+        query = query.filter(User.email.contains(email))
+    if status:
+        query = query.filter(User.status == status)
+    
+    # 分页
+    offset = (page - 1) * page_size
+    users = query.offset(offset).limit(page_size).all()
+    return users
+
+# 获取单个用户
+@app.get("/api/users/{user_id}", response_model=UserResponse)
+async def get_user(user_id: int, db: SessionLocal = Depends(get_db)):
+    user = db.query(User).filter(User.id == user_id).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="用户不存在")
+    return user
+
+# 添加用户
+@app.post("/api/users", response_model=UserResponse)
+async def create_user(user: UserCreate, db: SessionLocal = Depends(get_db)):
+    # 检查用户名是否已存在
+    existing_user = db.query(User).filter(User.username == user.username).first()
+    if existing_user:
+        raise HTTPException(status_code=400, detail="用户名已存在")
+    
+    # 检查邮箱是否已存在
+    existing_email = db.query(User).filter(User.email == user.email).first()
+    if existing_email:
+        raise HTTPException(status_code=400, detail="邮箱已存在")
+    
+    db_user = User(**user.dict())
+    db.add(db_user)
+    db.commit()
+    db.refresh(db_user)
+    return db_user
+
+# 更新用户
+@app.put("/api/users/{user_id}", response_model=UserResponse)
+async def update_user(user_id: int, user: UserUpdate, db: SessionLocal = Depends(get_db)):
+    db_user = db.query(User).filter(User.id == user_id).first()
+    if not db_user:
+        raise HTTPException(status_code=404, detail="用户不存在")
+    
+    # 检查用户名是否已存在（排除当前用户）
+    existing_user = db.query(User).filter(User.username == user.username, User.id != user_id).first()
+    if existing_user:
+        raise HTTPException(status_code=400, detail="用户名已存在")
+    
+    # 检查邮箱是否已存在（排除当前用户）
+    existing_email = db.query(User).filter(User.email == user.email, User.id != user_id).first()
+    if existing_email:
+        raise HTTPException(status_code=400, detail="邮箱已存在")
+    
+    # 更新用户信息
+    for key, value in user.dict().items():
+        setattr(db_user, key, value)
+    
+    db.commit()
+    db.refresh(db_user)
+    return db_user
+
+# 删除用户
+@app.delete("/api/users/{user_id}")
+async def delete_user(user_id: int, db: SessionLocal = Depends(get_db)):
+    db_user = db.query(User).filter(User.id == user_id).first()
+    if not db_user:
+        raise HTTPException(status_code=404, detail="用户不存在")
+    
+    db.delete(db_user)
+    db.commit()
+    return {"message": "用户删除成功"}
+
+# 切换用户状态
+@app.patch("/api/users/{user_id}/status")
+async def toggle_user_status(user_id: int, db: SessionLocal = Depends(get_db)):
+    db_user = db.query(User).filter(User.id == user_id).first()
+    if not db_user:
+        raise HTTPException(status_code=404, detail="用户不存在")
+    
+    # 切换状态
+    db_user.status = "active" if db_user.status == "disabled" else "disabled"
+    db.commit()
+    db.refresh(db_user)
+    return db_user
 
 if __name__ == "__main__":
     import uvicorn

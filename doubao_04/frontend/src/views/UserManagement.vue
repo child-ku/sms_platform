@@ -1,39 +1,70 @@
 <template>
   <div class="user-management">
     <h2>用户管理</h2>
-    <el-button type="primary" @click="openAddUserDialog">添加用户</el-button>
-    <el-table :data="users" border style="width: 100%; margin-top: 20px;">
+    
+    <!-- 搜索和添加用户区域 -->
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+      <div style="display: flex; gap: 10px;">
+        <el-input v-model="searchParams.username" placeholder="用户名" style="width: 150px;" />
+        <el-input v-model="searchParams.email" placeholder="邮箱" style="width: 200px;" />
+        <el-input v-model="searchParams.phone" placeholder="手机号" style="width: 150px;" />
+        <el-select v-model="searchParams.status" placeholder="状态" style="width: 100px;">
+          <el-option label="活跃" value="1" />
+          <el-option label="禁用" value="0" />
+        </el-select>
+        <el-select v-model="searchParams.role_id" placeholder="角色" style="width: 150px;">
+          <el-option label="全部" value="" />
+          <el-option v-for="role in roles" :key="role.id" :label="role.name" :value="role.id" />
+        </el-select>
+        <el-button type="primary" @click="getUsers">搜索</el-button>
+      </div>
+      <el-button type="primary" @click="openAddUserDialog">添加用户</el-button>
+    </div>
+    
+    <!-- 用户列表 -->
+    <el-table :data="users" border style="width: 100%; margin-bottom: 20px;">
       <el-table-column prop="id" label="ID" width="80" />
       <el-table-column prop="username" label="用户名" />
       <el-table-column prop="email" label="邮箱" />
       <el-table-column prop="phone" label="手机号" />
-      <el-table-column prop="roleName" label="角色" />
+      <el-table-column prop="role.name" label="角色" />
       <el-table-column prop="status" label="状态" width="100">
         <template #default="scope">
-          <el-tag :type="scope.row.status === 'active' ? 'success' : 'danger'">
-            {{ scope.row.status === 'active' ? '活跃' : '禁用' }}
+          <el-tag :type="scope.row.status === 1 ? 'success' : 'danger'">
+            {{ scope.row.status === 1 ? '活跃' : '禁用' }}
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column prop="createTime" label="创建时间" width="180" />
-      <el-table-column prop="updateTime" label="更新时间" width="180" />
+      <el-table-column prop="create_time" label="创建时间" width="180" />
+      <el-table-column prop="update_time" label="更新时间" width="180" />
       <el-table-column label="操作" width="250">
         <template #default="scope">
           <el-button type="primary" size="small" @click="openEditUserDialog(scope.row)">编辑</el-button>
           <el-button type="danger" size="small" @click="deleteUser(scope.row.id)">删除</el-button>
           <el-button type="info" size="small" @click="assignRoles(scope.row)">分配角色</el-button>
           <el-button
-            :type="scope.row.status === 'active' ? 'warning' : 'success'"
+            :type="scope.row.status === 1 ? 'warning' : 'success'"
             size="small"
             @click="toggleUserStatus(scope.row)"
           >
-            {{ scope.row.status === 'active' ? '禁用' : '启用' }}
+            {{ scope.row.status === 1 ? '禁用' : '启用' }}
           </el-button>
         </template>
       </el-table-column>
     </el-table>
+    
+    <!-- 分页组件 -->
+    <el-pagination
+      v-model:current-page="pagination.page"
+      v-model:page-size="pagination.pageSize"
+      :total="pagination.total"
+      :page-sizes="[10, 20, 50, 100]"
+      layout="total, sizes, prev, pager, next, jumper"
+      @size-change="getUsers"
+      @current-change="getUsers"
+    />
 
-    <el-button @click="dialogVisible = true">Test Dialog</el-button>
+    
     <!-- 添加/编辑用户对话框 -->
     <el-dialog :title="dialogTitle" :visible.sync="dialogVisible" width="500px">
       <el-form :model="userForm" :rules="userRules" ref="userFormRef" label-width="100px">
@@ -91,47 +122,29 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted, watch } from 'vue'
 import { ElMessage, ElMessageBox, FormInstance, Table } from 'element-plus'
+import { userApi, roleApi } from '@/utils/api'
 
 // 用户列表数据
-const users = ref([
-  {
-    id: 1,
-    username: 'admin',
-    email: 'admin@example.com',
-    phone: '13800138000',
-    roleName: '超级管理员',
-    status: 'active',
-    createTime: '2023-01-01 10:00:00',
-    updateTime: '2023-01-01 10:00:00'
-  },
-  {
-    id: 2,
-    username: 'user1',
-    email: 'user1@example.com',
-    phone: '13800138001',
-    roleName: '普通管理员',
-    status: 'active',
-    createTime: '2023-01-01 11:00:00',
-    updateTime: '2023-01-01 11:00:00'
-  },
-  {
-    id: 3,
-    username: 'user2',
-    email: 'user2@example.com',
-    phone: '13800138002',
-    roleName: '普通用户',
-    status: 'disabled',
-    createTime: '2023-01-01 12:00:00',
-    updateTime: '2023-01-01 12:00:00'
-  }
-])
+const users = ref([])
 
 // 角色列表数据
-const roles = ref([
-  { id: 1, name: '超级管理员', description: '拥有系统所有权限' },
-  { id: 2, name: '普通管理员', description: '拥有部分系统权限' },
-  { id: 3, name: '普通用户', description: '拥有基础功能权限' }
-])
+const roles = ref([])
+
+// 分页相关数据
+const pagination = reactive({
+  page: 1,
+  pageSize: 10,
+  total: 0
+})
+
+// 搜索条件
+const searchParams = reactive({
+  username: '',
+  email: '',
+  phone: '',
+  status: '',
+  role_id: ''
+})
 
 // 对话框状态
 const dialogVisible = ref(false)
@@ -187,10 +200,45 @@ const getDefaultSelection = () => {
   return roles.value.filter(role => selectedRoleIds.value.includes(role.id))
 }
 
-// 页面加载时获取用户列表
-onMounted(() => {
-  // 实际项目中这里应该调用API获取数据
-  console.log('User management page loaded')
+// 获取用户列表
+const getUsers = async () => {
+  try {
+    const params = {
+      page: pagination.page,
+      page_size: pagination.pageSize,
+      ...searchParams
+    }
+    
+    // 移除空值参数
+    Object.keys(params).forEach(key => {
+      if (params[key] === '') {
+        delete params[key]
+      }
+    })
+    
+    const response = await userApi.getUsers(params)
+    users.value = response.items
+    pagination.total = response.total
+  } catch (error) {
+    ElMessage.error('获取用户列表失败')
+    console.error('Error getting users:', error)
+  }
+}
+
+// 获取角色列表
+const getRoles = async () => {
+  try {
+    const response = await roleApi.getRoles({})
+    roles.value = response
+  } catch (error) {
+    ElMessage.error('获取角色列表失败')
+    console.error('Error getting roles:', error)
+  }
+}
+
+// 页面加载时获取用户和角色列表
+onMounted(async () => {
+  await Promise.all([getUsers(), getRoles()])
 })
 
 // 打开添加用户对话框
@@ -207,64 +255,74 @@ const openAddUserDialog = () => {
 
 // 打开编辑用户对话框
 const openEditUserDialog = (user: any) => {
-  console.log('openEditUserDialog called!');
-  dialogVisible.value = true;
+  dialogTitle.value = '编辑用户'
+  userForm.id = user.id
+  userForm.username = user.username
+  userForm.email = user.email
+  userForm.phone = user.phone
+  userForm.status = user.status === 1 ? 'active' : 'disabled'
+  userForm.role_id = user.role.id
+  dialogVisible.value = true
 }
 
 // 保存用户
-const saveUser = () => {
-  userFormRef.value?.validate((valid) => {
-    if (valid) {
-      if (userForm.id === 0) {
-        // 添加用户
-        const newUser = {
-          ...userForm,
-          id: Math.max(...users.value.map(u => u.id)) + 1,
-          roleName: '普通用户', // 默认角色
-          createTime: new Date().toISOString().slice(0, 19).replace('T', ' '),
-          updateTime: new Date().toISOString().slice(0, 19).replace('T', ' ')
-        }
-        users.value.push(newUser)
-        ElMessage.success('用户添加成功')
-      } else {
-        // 编辑用户
-        const index = users.value.findIndex(u => u.id === userForm.id)
-        if (index !== -1) {
-          users.value[index] = {
-            ...users.value[index],
+const saveUser = async () => {
+  try {
+    userFormRef.value?.validate(async (valid) => {
+      if (valid) {
+        if (userForm.id === 0) {
+          // 添加用户
+          await userApi.createUser({
             ...userForm,
-            updateTime: new Date().toISOString().slice(0, 19).replace('T', ' ')
-          }
+            status: userForm.status === 'active' ? 1 : 0
+          })
+          ElMessage.success('用户添加成功')
+        } else {
+          // 编辑用户
+          await userApi.updateUser(userForm.id, {
+            ...userForm,
+            status: userForm.status === 'active' ? 1 : 0
+          })
           ElMessage.success('用户编辑成功')
         }
+        
+        dialogVisible.value = false
+        await getUsers() // 刷新用户列表
+      } else {
+        ElMessage.error('表单验证失败')
+        return false
       }
-      dialogVisible.value = false
-    } else {
-      ElMessage.error('表单验证失败')
-      return false
-    }
-  })
+    })
+  } catch (error) {
+    ElMessage.error('保存用户失败')
+    console.error('Error saving user:', error)
+  }
 }
 
 // 删除用户
-const deleteUser = (id: number) => {
-  ElMessageBox.confirm(
-    '此操作将永久删除该用户, 是否继续?',
-    '提示',
-    {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
-      type: 'warning'
+const deleteUser = async (id: number) => {
+  try {
+    await ElMessageBox.confirm(
+      '此操作将永久删除该用户, 是否继续?',
+      '提示',
+      {
+        confirmButtonText: '确定',
+        cancelButtonText: '取消',
+        type: 'warning'
+      }
+    )
+    
+    await userApi.deleteUser(id)
+    ElMessage.success('用户删除成功')
+    await getUsers() // 刷新用户列表
+  } catch (error) {
+    if (error !== 'cancel') {
+      ElMessage.error('删除用户失败')
+      console.error('Error deleting user:', error)
+    } else {
+      ElMessage.info('已取消删除')
     }
-  ).then(() => {
-    const index = users.value.findIndex(u => u.id === id)
-    if (index !== -1) {
-      users.value.splice(index, 1)
-      ElMessage.success('用户删除成功')
-    }
-  }).catch(() => {
-    ElMessage.info('已取消删除')
-  })
+  }
 }
 
 // 打开分配角色对话框
@@ -283,13 +341,18 @@ const saveRoleAssignment = () => {
 }
 
 // 切换用户状态
-const toggleUserStatus = (user: any) => {
-  const newStatus = user.status === 'active' ? 'disabled' : 'active'
-  const index = users.value.findIndex(u => u.id === user.id)
-  if (index !== -1) {
-    users.value[index].status = newStatus
-    users.value[index].updateTime = new Date().toISOString().slice(0, 19).replace('T', ' ')
-    ElMessage.success(`用户已${newStatus === 'active' ? '启用' : '禁用'}`)
+const toggleUserStatus = async (user: any) => {
+  try {
+    const newStatus = user.status === 'active' ? 0 : 1
+    await userApi.updateUser(user.id, {
+      status: newStatus
+    })
+    
+    ElMessage.success(`用户已${newStatus === 1 ? '启用' : '禁用'}`)
+    await getUsers() // 刷新用户列表
+  } catch (error) {
+    ElMessage.error('切换用户状态失败')
+    console.error('Error toggling user status:', error)
   }
 }
 </script>

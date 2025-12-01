@@ -13,6 +13,7 @@ import SmsStats from '../views/SmsStats.vue'
 
 const routes = [
   { path: '/', component: Login },
+  { path: '/test-platform', component: SmsPlatform }, // 用于测试的直接访问路由
   {
     path: '/dashboard',
     component: Layout,

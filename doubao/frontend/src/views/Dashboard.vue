@@ -30,8 +30,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
-import { ElCard, ElDescriptions, ElDescriptionsItem, ElIcon } from 'element-plus'
-import { Paperclip, Wallet, Monitor, Document } from '@element-plus/icons-vue'
+import { ElCard, ElDescriptions, ElDescriptionsItem } from 'element-plus'
 
 const chartRef = ref<HTMLElement>()
 

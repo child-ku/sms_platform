@@ -31,7 +31,7 @@
 import { ref, reactive } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElForm, ElFormItem, ElInput, ElButton, ElCard, ElMessage } from 'element-plus'
-import generateCaptcha from '@/utils/captcha'
+import generateCaptcha from '../utils/captcha'
 
 const router = useRouter()
 const loginFormRef = ref<InstanceType<typeof ElForm>>()
@@ -60,7 +60,7 @@ const loginRules = reactive({
   ],
   captcha: [
     { required: true, message: '请输入验证码', trigger: 'blur' },
-    { validator: (rule: any, value: string, callback: any) => {
+    { validator: (_rule: any, value: string, callback: any) => {
       if (value.toLowerCase() !== captcha.text.toLowerCase()) {
         callback(new Error('验证码不正确'))
       } else {

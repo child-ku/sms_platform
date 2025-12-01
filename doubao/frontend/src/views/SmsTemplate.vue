@@ -46,9 +46,9 @@
       </el-table-column>
       <el-table-column prop="createTime" label="创建时间"></el-table-column>
       <el-table-column label="操作" width="150">
-        <template #default="scope">
-          <el-button type="text" @click="handleEdit(scope.row)">编辑</el-button>
-          <el-button type="text" @click="handleDelete(scope.row)">删除</el-button>
+        <template #default>
+          <el-button type="text" @click="handleEdit">编辑</el-button>
+          <el-button type="text" @click="handleDelete">删除</el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -92,11 +92,11 @@ const handleAdd = () => {
   ElMessage.info('添加模板功能待实现')
 }
 
-const handleEdit = (row: any) => {
+const handleEdit = () => {
   ElMessage.info('编辑模板功能待实现')
 }
 
-const handleDelete = (row: any) => {
+const handleDelete = () => {
   ElMessage.info('删除模板功能待实现')
 }
 

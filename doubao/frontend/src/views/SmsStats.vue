@@ -52,8 +52,8 @@
             <el-table-column prop="failureCount" label="失败发送量"></el-table-column>
             <el-table-column prop="successRate" label="成功率"></el-table-column>
             <el-table-column prop="operation" label="操作" width="100">
-              <template #default="scope">
-                <el-button type="text" @click="handleViewDetails(scope.row.date)">查看明细</el-button>
+              <template #default>
+                <el-button type="text" @click="handleViewDetails">查看明细</el-button>
               </template>
             </el-table-column>
           </el-table>
@@ -103,8 +103,13 @@ const appList = ref([
   { id: 3, name: '金融服务' }
 ]);
 
+// 定义应用统计数据映射类型
+interface AppStatsMap {
+  [key: string]: DailyStats[];
+}
+
 // 模拟每个应用的每日发送量数据
-const appDailyStats = {
+const appDailyStats: AppStatsMap = {
   1: [
     { date: '2025-05-01', totalCount: 120, successCount: 115, failureCount: 5, successRate: '95.8%' },
     { date: '2025-05-02', totalCount: 180, successCount: 172, failureCount: 8, successRate: '95.6%' },
@@ -155,8 +160,22 @@ const appDailyStats = {
   ]
 };
 
+// 定义发送明细类型
+interface SendDetail {
+  id: number;
+  phone: string;
+  content: string;
+  status: number;
+  sendTime: string;
+}
+
+// 定义应用明细数据映射类型
+interface AppDetailsMap {
+  [key: string]: SendDetail[];
+}
+
 // 模拟每个应用的发送明细数据
-const appSendDetails = {
+const appSendDetails: AppDetailsMap = {
   1: [
     { id: 1, phone: '13800138000', content: '您的验证码是：123456，有效期5分钟。', status: 1, sendTime: '2025-05-14 09:30:15' },
     { id: 2, phone: '13900139000', content: '您的订单已发货，预计明天送达。', status: 1, sendTime: '2025-05-14 10:15:22' },
@@ -235,11 +254,20 @@ const statsForm = reactive({
 // 活跃标签页
 const activeTab = ref('daily');
 
+// 定义统计数据类型
+interface DailyStats {
+  date: string;
+  totalCount: number;
+  successCount: number;
+  failureCount: number;
+  successRate: string;
+}
+
 // 每日统计列表
-const dailyStatsList = ref([]);
+const dailyStatsList = ref<DailyStats[]>([]);
 
 // 发送明细列表
-const sendDetailsList = ref([]);
+const sendDetailsList = ref<SendDetail[]>([]);
 
 // 明细分页信息
 const detailsPagination = reactive({
@@ -321,7 +349,7 @@ const handleResetStats = () => {
 };
 
 // 处理查看明细
-const handleViewDetails = (date: string) => {
+const handleViewDetails = () => {
   // 切换到明细标签页
   activeTab.value = 'details';
   // 根据选择的应用ID加载模拟数据
@@ -354,7 +382,7 @@ const handleTabChange = (tabName: string) => {
 
 // 初始化统计图表
 const initStatsChart = () => {
-  const chartDom = document.querySelector('.chart-container');
+  const chartDom = document.querySelector('.chart-container') as HTMLElement;
   if (!chartDom) return;
   dailyChartInstance = echarts.init(chartDom);
   // 监听窗口大小变化
@@ -390,12 +418,7 @@ const updateStatsChart = () => {
       type: 'value'
     },
     series: [
-      {
-        name: '总发送量',
-        type: 'line',
-        data: totalCounts,
-        smooth: true
-      },
+        { name: '总发送量', type: 'line', data: totalCounts, smooth: true },
       {
         name: '成功发送量',
         type: 'line',

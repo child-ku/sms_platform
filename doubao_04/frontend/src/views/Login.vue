@@ -16,7 +16,7 @@
         <el-form-item label="验证码" prop="captcha">
           <div style="display: flex; gap: 10px;">
             <el-input v-model="loginForm.captcha" placeholder="请输入验证码" style="flex: 1;"></el-input>
-            <img :src="captcha.imageSrc" alt="验证码" style="cursor: pointer;" @click="refreshCaptcha">
+            <img :src="captcha.imageSrc" alt="验证码" style="cursor: pointer; width: 120px; height: 40px;" @click="refreshCaptcha">
           </div>
         </el-form-item>
         <el-form-item>

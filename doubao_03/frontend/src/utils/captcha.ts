@@ -38,7 +38,8 @@ function generateCaptcha(width = 100, height = 40, length = 4): CaptchaResult {
 
   // 绘制验证码字符
   let captchaText = '';
-  ctx.font = `${height * 0.8}px Arial`;
+  const fontSize = height * 0.7;
+  ctx.font = `${fontSize}px Arial`;
   ctx.textBaseline = 'middle';
 
   for (let i = 0; i < length; i++) {
@@ -46,9 +47,12 @@ function generateCaptcha(width = 100, height = 40, length = 4): CaptchaResult {
     captchaText += char;
     ctx.fillStyle = getRandomColor(50, 150);
     ctx.save();
-    ctx.translate((i + 0.5) * width / length, height / 2);
+    // 计算字符位置，确保字符在canvas内
+    const x = (i + 1) * width / (length + 1);
+    ctx.translate(x, height / 2);
     ctx.rotate(Math.random() * 0.4 - 0.2); // 随机旋转
-    ctx.fillText(char, 0, 0);
+    // 绘制字符，确保不超出边界
+    ctx.fillText(char, -fontSize / 4, 0);
     ctx.restore();
   }
 
