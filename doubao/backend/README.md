@@ -68,7 +68,7 @@ DEBUG=True
 
 ```bash
 # 使用uvicorn启动
-uvicorn main:app --reload --host 0.0.0.0 --port 8000
+uvicorn main:app --reload --host 0.0.0.0 --port 8001
 
 # 或者直接运行Python文件
 python main.py

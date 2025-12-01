@@ -1,7 +1,7 @@
 // 短信平台API工具类
 
 // API基础URL配置
-const API_BASE_URL = 'http://localhost:8000/api/v1';
+const API_BASE_URL = 'http://localhost:8001/api/v1';
 
 // 通用错误类
 export class HttpError extends Error {
