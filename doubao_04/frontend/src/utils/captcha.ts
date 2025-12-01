@@ -16,7 +16,7 @@ function getRandomColor(min: number, max: number): string {
 }
 
 // 生成验证码
-function generateCaptcha(width = 100, height = 40, length = 4): CaptchaResult {
+function generateCaptcha(width = 120, height = 40, length = 4): CaptchaResult {
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
