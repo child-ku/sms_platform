@@ -20,8 +20,9 @@
           </template>
           <el-menu-item index="/dashboard/sms-platform">短信平台维护</el-menu-item>
           <el-menu-item index="/dashboard/sms-template">短信模板维护</el-menu-item>
-        </el-sub-menu>
-        <el-menu-item index="/dashboard/operation-log">
+        <el-menu-item index="/dashboard/sms-statistics">短信发送统计</el-menu-item>
+      </el-sub-menu>
+      <el-menu-item index="/dashboard/operation-log">
           <el-icon><Clock /></el-icon>
           <span>操作日志</span>
         </el-menu-item>
