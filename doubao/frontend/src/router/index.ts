@@ -3,6 +3,7 @@ import Login from '../views/Login.vue'
 import Layout from '../views/Layout.vue'
 import Dashboard from '../views/Dashboard.vue'
 import SmsPlatform from '../views/SmsPlatform.vue'
+import SmsApp from '../views/SmsApp.vue'
 import SmsTemplate from '../views/SmsTemplate.vue'
 import OperationLog from '../views/OperationLog.vue'
 import RoleManagement from '../views/RoleManagement.vue'
@@ -17,6 +18,7 @@ const routes = [
     children: [
       { path: '', component: Dashboard },
       { path: 'sms-platform', component: SmsPlatform },
+      { path: 'sms-app', component: SmsApp },
       { path: 'sms-template', component: SmsTemplate },
       { path: 'operation-log', component: OperationLog },
       { path: 'role-management', component: RoleManagement },
