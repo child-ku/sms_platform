@@ -8,6 +8,7 @@ import OperationLog from '../views/OperationLog.vue'
 import RoleManagement from '../views/RoleManagement.vue'
 import MenuManagement from '../views/MenuManagement.vue'
 import UserManagement from '../views/UserManagement.vue'
+import AppManagement from '../views/AppManagement.vue'
 
 const routes = [
   { path: '/', component: Login },
@@ -17,6 +18,7 @@ const routes = [
     children: [
       { path: '', component: Dashboard },
       { path: 'sms-platform', component: SmsPlatform },
+      { path: 'app-management', component: AppManagement },
       { path: 'sms-template', component: SmsTemplate },
       { path: 'operation-log', component: OperationLog },
       { path: 'role-management', component: RoleManagement },
